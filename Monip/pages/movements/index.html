@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cuentas — Movimientos</title>
+    <script>
+      (() => {
+        const key = "finanzas_familia_theme";
+        const saved = localStorage.getItem(key);
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light"
+        );
+      })();
+    </script>
+    <link rel="stylesheet" href="../../shared/theme.css" />
+    <link rel="stylesheet" href="../../shared/app-shell.css" />
+    <link rel="stylesheet" href="./movements.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside id="appSidebar" class="sidebar"></aside>
+
+      <main class="app-content">
+        <header class="module-header">
+          <div>
+            <h1 id="pageTitle">Movimientos</h1>
+            <p id="pageSubtitle">Detalle y gestión de registros.</p>
+          </div>
+        </header>
+
+        <section class="movements-layout">
+          <aside class="summary-panel">
+            <span id="summaryKicker" class="summary-kicker">Resumen</span>
+            <h2 id="summaryTitle" class="summary-title">Cargando...</h2>
+
+            <div class="summary-metrics">
+              <div class="metric-box">
+                <span>Movimientos</span>
+                <strong id="sumCount">0</strong>
+              </div>
+              <div class="metric-box is-income">
+                <span>Ingresos</span>
+                <strong id="sumIncome">0,00 €</strong>
+              </div>
+              <div class="metric-box is-expense">
+                <span>Gastos</span>
+                <strong id="sumExpense">0,00 €</strong>
+              </div>
+              <div class="metric-box">
+                <span>Balance neto</span>
+                <strong id="sumNet">0,00 €</strong>
+              </div>
+            </div>
+
+            <button id="backToAccountBtn" class="back-account-btn" type="button">
+              Volver a la cuenta
+            </button>
+          </aside>
+
+          <section class="movements-panel">
+            <h2>Listado de movimientos</h2>
+            <div id="movementsList" class="movements-list"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <!-- Modal Editar movimiento -->
+    <div id="editModal" class="modal-backdrop" hidden>
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+        <div class="modal-header">
+          <h2 id="editModalTitle">Editar movimiento</h2>
+          <button id="closeEditModalBtn" class="modal-close" type="button" aria-label="Cerrar">×</button>
+        </div>
+
+        <div id="transferNotice" class="transfer-banner" hidden>
+          Esta es una transferencia: al guardar se actualizará en ambas cuentas afectadas.
+        </div>
+
+        <div class="form-stack">
+          <div class="field">
+            <label for="editAmountInput">Cantidad (€)</label>
+            <input id="editAmountInput" type="number" step="0.01" min="0.01" />
+          </div>
+
+          <div class="field">
+            <label for="editDateInput">Fecha</label>
+            <input id="editDateInput" type="date" />
+          </div>
+
+          <div class="field">
+            <label for="editCategoryInput">Categoría</label>
+            <input id="editCategoryInput" type="text" />
+          </div>
+
+          <div class="field">
+            <label for="editNoteInput">Nota</label>
+            <textarea id="editNoteInput" rows="2"></textarea>
+          </div>
+
+          <span id="editError" class="field-error"></span>
+        </div>
+
+        <div class="modal-actions">
+          <button id="cancelEditBtn" class="btn btn-secondary" type="button">Cancelar</button>
+          <button id="saveEditBtn" class="btn btn-primary" type="button">Guardar cambios</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Confirmar eliminación -->
+    <div id="deleteModal" class="modal-backdrop" hidden>
+      <div class="modal-panel" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div class="modal-header">
+          <h2 id="deleteModalTitle">Eliminar movimiento</h2>
+          <button id="closeDeleteModalBtn" class="modal-close" type="button" aria-label="Cerrar">×</button>
+        </div>
+
+        <p id="deleteModalText" class="movement-note">
+          ¿Seguro que quieres eliminar este movimiento?
+        </p>
+
+        <div class="modal-actions">
+          <button id="cancelDeleteBtn" class="btn btn-secondary" type="button">Cancelar</button>
+          <button id="confirmDeleteBtn" class="btn-danger-solid" type="button">Eliminar</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./movements.js"></script>
+  </body>
+</html>

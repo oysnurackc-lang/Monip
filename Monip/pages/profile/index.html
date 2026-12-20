@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cuentas — Perfil</title>
+    <script>
+      (() => {
+        const key = "finanzas_familia_theme";
+        const saved = localStorage.getItem(key);
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light"
+        );
+      })();
+    </script>
+    <link rel="stylesheet" href="../../shared/theme.css" />
+    <link rel="stylesheet" href="../../shared/app-shell.css" />
+    <link rel="stylesheet" href="./profile.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside id="appSidebar" class="sidebar"></aside>
+
+      <main class="app-content">
+        <header class="module-header">
+          <div>
+            <h1>Perfil</h1>
+            <p>Tu tarjeta personalizada, datos de cuenta y seguridad.</p>
+          </div>
+          <div id="syncStatus" class="sync-pill" role="status" aria-live="polite">
+            Cargando perfil...
+          </div>
+        </header>
+
+        <section class="profile-grid">
+          <div class="profile-card-panel">
+            <article class="bank-card" id="profileBankCard">
+              <div class="card-top">
+                <div class="card-chip" aria-hidden="true"></div>
+                <div class="card-logo-badge" id="cardLogoBadge" aria-hidden="true"></div>
+              </div>
+              <div class="card-middle">
+                <span>PERFIL FAMILIAR</span>
+                <span id="cardGender">--</span>
+              </div>
+              <div class="card-bottom">
+                <div>
+                  <span class="card-label">Titular</span>
+                  <div class="card-holder" id="cardHolder">NOMBRE Y APELLIDOS</div>
+                </div>
+                <div class="card-meta-right">
+                  <span class="card-label">Nacimiento</span>
+                  <span id="cardBirth">dd/mm/aaaa</span>
+                </div>
+              </div>
+            </article>
+
+            <section class="profile-section profile-password-box">
+              <h2 class="section-heading">Cambiar contraseña</h2>
+              <p class="section-caption">Actualiza tu contraseña de acceso en Firebase Auth.</p>
+
+              <div class="form-grid password-grid">
+                <div class="field">
+                  <label for="newPasswordInput">Nueva contraseña</label>
+                  <div class="input-wrap">
+                    <input id="newPasswordInput" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
+                    <button class="eye-btn" type="button" data-toggle-pass="newPasswordInput" aria-label="Mostrar u ocultar contraseña">
+                      <svg class="icon-line" viewBox="0 0 24 24">
+                        <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+                        <circle cx="12" cy="12" r="2.8" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="confirmPasswordInput">Confirmar nueva contraseña</label>
+                  <div class="input-wrap">
+                    <input id="confirmPasswordInput" type="password" autocomplete="new-password" placeholder="Repite la contraseña" />
+                    <button class="eye-btn" type="button" data-toggle-pass="confirmPasswordInput" aria-label="Mostrar u ocultar contraseña">
+                      <svg class="icon-line" viewBox="0 0 24 24">
+                        <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+                        <circle cx="12" cy="12" r="2.8" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-top: 14px;">
+                <button id="changePasswordBtn" class="btn btn-primary" type="button" style="width: 100%;">
+                  Actualizar contraseña
+                </button>
+              </div>
+              <div id="passwordFeedback" class="inline-feedback" role="status"></div>
+            </section>
+
+            <button id="logoutProfileBtn" class="btn btn-danger" type="button">
+              <svg class="icon-line" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <path d="M16 17l5-5-5-5" />
+                <path d="M21 12H9" />
+              </svg>
+              <span>Cerrar sesión</span>
+            </button>
+          </div>
+
+          <div class="profile-forms">
+            <section class="profile-section">
+              <h2 class="section-heading">Datos personales</h2>
+              <p class="section-caption">Los cambios se guardan automáticamente en Firebase.</p>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label for="firstNameInput">Nombre</label>
+                  <input id="firstNameInput" type="text" />
+                </div>
+                <div class="field">
+                  <label for="lastNameInput">Apellidos</label>
+                  <input id="lastNameInput" type="text" />
+                </div>
+                <div class="field">
+                  <label for="birthDateInput">Fecha de nacimiento (dd/mm/aaaa)</label>
+                  <input id="birthDateInput" type="text" inputmode="numeric" maxlength="10" />
+                </div>
+                <div class="field">
+                  <label for="genderSelect">Género</label>
+                  <select id="genderSelect">
+                    <option value="">Selecciona una opción</option>
+                    <option value="hombre">Hombre</option>
+                    <option value="mujer">Mujer</option>
+                  </select>
+                </div>
+              </div>
+              <div id="profileFeedback" class="inline-feedback" role="status"></div>
+            </section>
+
+            <section class="profile-section">
+              <h2 class="section-heading">Estética de la tarjeta</h2>
+              <p class="section-caption">Selecciona logotipo o color para actualizar tu perfil.</p>
+
+              <div class="logo-grid" id="logoGrid"></div>
+              <div class="color-grid" id="colorGrid"></div>
+            </section>
+
+            
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./profile.js"></script>
+  </body>
+</html>

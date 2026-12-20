@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cuentas — Analytics</title>
+    <script>
+      (() => {
+        const key = "finanzas_familia_theme";
+        const saved = localStorage.getItem(key);
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light"
+        );
+      })();
+    </script>
+    <link rel="stylesheet" href="../../shared/theme.css" />
+    <link rel="stylesheet" href="../../shared/app-shell.css" />
+    <link rel="stylesheet" href="./analytics.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside id="appSidebar" class="sidebar"></aside>
+
+      <main class="app-content">
+        <header class="module-header">
+          <div>
+            <h1>Analytics</h1>
+            <p>Evolución financiera, categorías y diagnósticos automáticos por cuenta.</p>
+          </div>
+        </header>
+
+        <nav id="accountSwitcher" class="account-switcher" aria-label="Seleccionar cuenta"></nav>
+
+        <section id="analyticsPanel" class="analytics-stack" hidden>
+          <div class="toolbar-card">
+            <div class="period-group" role="group" aria-label="Periodo de análisis">
+              <button type="button" class="period-btn" data-period="3">3 meses</button>
+              <button type="button" class="period-btn is-active" data-period="6">6 meses</button>
+              <button type="button" class="period-btn" data-period="12">12 meses</button>
+              <button type="button" class="period-btn" data-period="all">Todo</button>
+            </div>
+            <span id="selectedAccountMeta" class="meta-note"></span>
+          </div>
+
+          <section class="kpi-grid">
+            <article class="kpi-card">
+              <span>Saldo actual</span>
+              <strong id="kpiBalance">0,00 €</strong>
+            </article>
+            <article class="kpi-card">
+              <span>Ingresos periodo</span>
+              <strong id="kpiIncome" class="is-income">0,00 €</strong>
+            </article>
+            <article class="kpi-card">
+              <span>Gastos periodo</span>
+              <strong id="kpiExpense" class="is-expense">0,00 €</strong>
+            </article>
+            <article class="kpi-card">
+              <span>Tasa de ahorro</span>
+              <strong id="kpiSavingsRate">0%</strong>
+            </article>
+          </section>
+
+          <section class="charts-grid">
+            <article class="chart-card">
+              <div class="card-head">
+                <h2>Evolución del saldo en el periodo</h2>
+                <span class="meta-note">Ancla en saldo inicial</span>
+              </div>
+              <div id="balanceLineChart" class="chart-wrap"></div>
+            </article>
+
+            <article class="chart-card">
+              <div class="card-head">
+                <h2>Ingresos vs. gastos por mes</h2>
+                <span class="meta-note">Incluye transferencias</span>
+              </div>
+              <div id="cashflowBarsChart" class="chart-wrap"></div>
+            </article>
+          </section>
+
+          <section class="bottom-grid">
+            <article class="chart-card">
+              <div class="card-head">
+                <h2>Gastos por categoría</h2>
+                <span class="meta-note">Periodo seleccionado</span>
+              </div>
+              <div id="categoryBreakdown" class="category-bars"></div>
+            </article>
+
+            <article class="ai-card">
+              <div class="card-head">
+                <div>
+                  <h2>Informe automático de la cuenta</h2>
+                  <p class="meta-note">Diagnóstico local de tendencias, categorías, transferencias y ahorro.</p>
+                </div>
+                <button id="generateAiBtn" class="btn-primary" type="button">
+                  Generar análisis
+                </button>
+              </div>
+
+              <div id="aiStatus" class="ai-status" role="status">
+                Pulsa <strong>Generar análisis</strong> para elaborar un informe completo sobre la cuenta activa.
+              </div>
+              <div id="aiOutput" class="ai-output"></div>
+            </article>
+          </section>
+        </section>
+
+        <div id="emptyAccountsBox" class="empty-box" hidden>
+          No tienes cuentas creadas todavía. Crea una en <strong>Datos generales</strong> para ver analíticas.
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="./analytics.js"></script>
+  </body>
+</html>

@@ -1,0 +1,214 @@
+.app-layout {
+  min-height: 100dvh;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  padding: 18px 10px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sidebar-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+}
+
+.sidebar-brand {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.nav-icon-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.nav-icon-btn:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.nav-icon-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.nav-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.sidebar-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Botón de tema: en modo claro muestra el sol; en oscuro la luna */
+.nav-theme-btn .icon-sun {
+  display: block;
+}
+
+.nav-theme-btn .icon-moon {
+  display: none;
+}
+
+:root[data-theme="dark"] .nav-theme-btn .icon-sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .nav-theme-btn .icon-moon {
+  display: block;
+}
+
+/* Contenido principal de cada módulo */
+.app-content {
+  width: 100%;
+  min-width: 0;
+  padding: clamp(22px, 4vw, 44px) clamp(20px, 4vw, 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.module-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.module-header h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  letter-spacing: -0.025em;
+}
+
+.module-header p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.94rem;
+}
+
+.dev-placeholder {
+  width: 100%;
+  min-height: 320px;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  padding: 40px 24px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.dev-placeholder-inner {
+  max-width: 420px;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
+.dev-badge {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+
+.dev-badge .icon-line {
+  width: 26px;
+  height: 26px;
+}
+
+.dev-placeholder h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.dev-placeholder p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  pointer-events: auto;
+  height: 100dvh;
+  padding: 18px 10px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+  .sidebar-top,
+  .sidebar-nav,
+  .sidebar-bottom {
+    flex-direction: row;
+    width: auto;
+    gap: 6px;
+  }
+
+  .sidebar-brand {
+    display: none;
+  }
+}

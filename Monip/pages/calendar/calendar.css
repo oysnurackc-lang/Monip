@@ -1,0 +1,334 @@
+.account-switcher {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.mini-account-pill {
+  flex: 0 0 auto;
+  min-width: 176px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mini-account-pill:hover {
+  border-color: var(--accent);
+}
+
+.mini-account-pill.is-active {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.mini-swatch {
+  width: 14px;
+  height: 26px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.mini-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mini-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-balance {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: clamp(20px, 3vw, 28px);
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 22px;
+}
+
+.year-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.year-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.year-btn,
+.back-months-btn {
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.year-btn {
+  width: 40px;
+  font-size: 1.1rem;
+}
+
+.back-months-btn {
+  padding: 0 14px;
+  font-size: 0.9rem;
+}
+
+.year-btn:hover,
+.back-months-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.year-title {
+  margin: 0;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  min-width: 84px;
+  text-align: center;
+}
+
+.months-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 1080px) {
+  .months-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 740px) {
+  .months-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .months-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.month-tile {
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  display: grid;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.12s ease, background-color 0.18s ease;
+}
+
+.month-tile:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.month-tile.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.month-tile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.month-name {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.month-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.month-lines {
+  display: grid;
+  gap: 4px;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.line-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-muted);
+}
+
+.line-row strong.is-income { color: #2f9e6f; }
+.line-row strong.is-expense { color: #d14d5c; }
+.line-row strong { color: var(--text); }
+
+/* Vista mensual (días) */
+.month-detail-section {
+  display: grid;
+  gap: 16px;
+}
+
+.month-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.month-detail-header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.month-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+}
+
+.weekdays-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 780px) {
+  .weekdays-row,
+  .days-grid {
+    gap: 6px;
+  }
+}
+
+.day-cell {
+  min-height: 92px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.day-cell:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.day-cell.is-empty {
+  background: transparent;
+  border-style: dashed;
+  opacity: 0.45;
+  cursor: default;
+}
+
+.day-cell.is-today {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.day-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.day-count {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.day-metrics {
+  display: grid;
+  gap: 2px;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-inc { color: #2f9e6f; font-weight: 600; }
+.day-exp { color: #d14d5c; font-weight: 600; }
+
+.empty-accounts-box {
+  padding: 28px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text-muted);
+}

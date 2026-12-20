@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cuentas — Detalle de cuenta</title>
+    <script>
+      (() => {
+        const key = "finanzas_familia_theme";
+        const saved = localStorage.getItem(key);
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light"
+        );
+      })();
+    </script>
+    <link rel="stylesheet" href="../../shared/theme.css" />
+    <link rel="stylesheet" href="../../shared/app-shell.css" />
+    <link rel="stylesheet" href="./account.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside id="appSidebar" class="sidebar"></aside>
+
+      <main class="app-content">
+        <nav id="accountSwitcher" class="account-switcher" aria-label="Cambiar de cuenta"></nav>
+
+        <section class="hero-account-panel">
+          <article id="heroCard" class="account-card">
+            <div class="account-card-top">
+              <div id="heroBankLogoBox" class="bank-logo-box"></div>
+            </div>
+            <div class="account-card-bottom">
+              <span class="account-card-label">Cuenta</span>
+              <div id="heroAccountName" class="account-card-name">Cargando...</div>
+            </div>
+          </article>
+
+          <div class="hero-metrics">
+            <div class="balance-row">
+              <div>
+                <span class="anchor-note">Saldo actual</span>
+                <div id="heroBalance" class="balance-value">0,00 €</div>
+              </div>
+              <span id="heroAnchorNote" class="anchor-note"></span>
+            </div>
+
+            <div class="month-chart">
+              <div class="bar-row">
+                <span>Ingresos</span>
+                <div class="bar-track">
+                  <div id="heroIncomeBar" class="bar-fill is-income" style="width:0%;"></div>
+                </div>
+                <span id="heroIncomeVal" class="bar-amount">0,00 €</span>
+              </div>
+              <div class="bar-row">
+                <span>Gastos</span>
+                <div class="bar-track">
+                  <div id="heroExpenseBar" class="bar-fill is-expense" style="width:0%;"></div>
+                </div>
+                <span id="heroExpenseVal" class="bar-amount">0,00 €</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="two-col-grid">
+          <div class="panel-box">
+            <h2>Mes actual y 5 anteriores</h2>
+            <div id="monthsList" class="form-stack"></div>
+          </div>
+
+          <div class="panel-box">
+            <h2>Categorías (último mes)</h2>
+            <div id="categoriesList" class="form-stack"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="fab-group">
+      <button id="openTransferBtn" class="fab-btn is-secondary" type="button" title="Transferir entre cuentas" aria-label="Transferir entre cuentas">
+        <svg class="icon-line" viewBox="0 0 24 24">
+          <path d="M7 7h11l-3-3M17 17H6l3 3" />
+        </svg>
+      </button>
+      <button id="openMovementBtn" class="fab-btn" type="button" title="Nuevo movimiento" aria-label="Nuevo movimiento">
+        <svg class="icon-line" viewBox="0 0 24 24">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Modal Nuevo movimiento -->
+    <div id="movementModal" class="modal-backdrop" hidden>
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="movModalTitle">
+        <div class="modal-header">
+          <h2 id="movModalTitle">Nuevo movimiento</h2>
+          <button id="closeMovModalBtn" class="modal-close" type="button" aria-label="Cerrar">×</button>
+        </div>
+
+        <div class="form-stack">
+          <div class="segmented">
+            <button type="button" class="seg-btn is-active" data-mov-type="expense">Gasto</button>
+            <button type="button" class="seg-btn" data-mov-type="income">Ingreso</button>
+          </div>
+
+          <div class="field">
+            <label for="movAmountInput">Cantidad (€)</label>
+            <input id="movAmountInput" type="number" step="0.01" min="0.01" placeholder="0.00" />
+          </div>
+
+          <div class="field">
+            <label for="movDateInput">Fecha</label>
+            <input id="movDateInput" type="date" />
+          </div>
+
+          <div class="field">
+            <label for="movCategoryInput">Categoría</label>
+            <input id="movCategoryInput" type="text" autocomplete="off" placeholder="Ej. ropa, comida, ocio..." />
+            <div id="catSuggestions" class="cat-suggestions" hidden></div>
+          </div>
+
+          <div class="field">
+            <label for="movNoteInput">Nota (opcional)</label>
+            <textarea id="movNoteInput" rows="2" placeholder="Detalle del movimiento"></textarea>
+          </div>
+
+          <span id="movError" class="field-error"></span>
+        </div>
+
+        <div class="modal-actions">
+          <button id="cancelMovBtn" class="btn btn-secondary" type="button">Cancelar</button>
+          <button id="saveMovBtn" class="btn btn-primary" type="button">Guardar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Transferencia -->
+    <div id="transferModal" class="modal-backdrop" hidden>
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="trModalTitle">
+        <div class="modal-header">
+          <h2 id="trModalTitle">Transferencia entre cuentas</h2>
+          <button id="closeTrModalBtn" class="modal-close" type="button" aria-label="Cerrar">×</button>
+        </div>
+
+        <div class="form-stack">
+          <div class="field">
+            <label for="targetAccountSelect">Cuenta destino</label>
+            <select id="targetAccountSelect"></select>
+          </div>
+
+          <div class="field">
+            <label for="trAmountInput">Cantidad (€)</label>
+            <input id="trAmountInput" type="number" step="0.01" min="0.01" placeholder="0.00" />
+          </div>
+
+          <div class="field">
+            <label for="trDateInput">Fecha</label>
+            <input id="trDateInput" type="date" />
+          </div>
+
+          <div class="field">
+            <label for="trNoteInput">Nota (opcional)</label>
+            <textarea id="trNoteInput" rows="2" placeholder="Concepto de la transferencia"></textarea>
+          </div>
+
+          <span id="trError" class="field-error"></span>
+        </div>
+
+        <div class="modal-actions">
+          <button id="cancelTrBtn" class="btn btn-secondary" type="button">Cancelar</button>
+          <button id="saveTrBtn" class="btn btn-primary" type="button">Confirmar transferencia</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./account.js"></script>
+  </body>
+</html>

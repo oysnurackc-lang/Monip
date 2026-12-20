@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cuentas — Datos generales</title>
+    <script>
+      (() => {
+        const key = "finanzas_familia_theme";
+        const saved = localStorage.getItem(key);
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light"
+        );
+      })();
+    </script>
+    <link rel="stylesheet" href="../../shared/theme.css" />
+    <link rel="stylesheet" href="../../shared/app-shell.css" />
+    <link rel="stylesheet" href="./dashboard.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside id="appSidebar" class="sidebar"></aside>
+
+      <main class="app-content">
+        <header class="module-header">
+          <div>
+            <h1>Datos generales</h1>
+            <p>Tus cuentas, saldos actuales e ingresos y gastos del mes.</p>
+          </div>
+        </header>
+
+        <section id="accountsContainer" class="accounts-list"></section>
+
+        <button id="addAccountBtn" class="add-account-btn is-empty" type="button" hidden>
+          <span class="plus-circle" aria-hidden="true">
+            <svg class="icon-line" viewBox="0 0 24 24">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+          <span id="addAccountLabel">Crear nueva cuenta</span>
+        </button>
+      </main>
+    </div>
+
+    <!-- Modal para crear cuenta -->
+    <div id="accountModal" class="modal-backdrop" hidden>
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-header">
+          <h2 id="modalTitle">Nueva cuenta</h2>
+          <button id="closeModalBtn" class="modal-close" type="button" aria-label="Cerrar">
+            <svg class="icon-line" viewBox="0 0 24 24">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Paso 1: Personalización -->
+        <div id="modalStep1" class="modal-grid">
+          <div class="form-stack">
+            <div class="field">
+              <label for="bankInput">Banco</label>
+              <input
+                id="bankInput"
+                type="text"
+                autocomplete="off"
+                placeholder="Busca o escribe el nombre del banco"
+              />
+              <div id="bankResults" class="bank-results" hidden></div>
+              <span class="field-error" id="bankError"></span>
+            </div>
+
+            <div class="field">
+              <label for="accountNameInput">Nombre de la cuenta</label>
+              <input
+                id="accountNameInput"
+                type="text"
+                placeholder="Ej. Cuenta de ahorro, Cuenta de gasto..."
+              />
+              <span class="field-error" id="accountNameError"></span>
+            </div>
+
+            <div class="field">
+              <label>Color de la tarjeta</label>
+              <div id="modalColorGrid" class="color-grid"></div>
+            </div>
+          </div>
+
+          <div class="modal-preview-stage">
+            <article id="previewCard" class="account-card">
+              <div class="account-card-top">
+                <div id="previewBankLogoBox" class="bank-logo-box">
+                  <span class="bank-logo-fallback">BANCO</span>
+                </div>
+              </div>
+              <div class="account-card-bottom">
+                <span class="account-card-label">Cuenta</span>
+                <div id="previewAccountName" class="account-card-name">Nombre de la cuenta</div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Paso 2: Saldo inicial -->
+        <div id="modalStep2" class="form-stack" hidden>
+          <div class="field">
+            <label for="initialBalanceInput">Cantidad de dinero actual (€)</label>
+            <input
+              id="initialBalanceInput"
+              type="number"
+              step="0.01"
+              placeholder="0.00"
+            />
+            <span class="field-error" id="balanceError"></span>
+            <small id="balanceDateHint" class="balance-meta-date" hidden></small>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="modalDeleteBtn" class="icon-action-btn is-danger" type="button" hidden style="margin-right: auto;">
+            Eliminar cuenta
+          </button>
+          <button id="modalBackBtn" class="btn btn-secondary" type="button" hidden>Anterior</button>
+          <button id="modalNextBtn" class="btn btn-primary" type="button">Siguiente</button>
+          <button id="modalCreateBtn" class="btn btn-primary" type="button" hidden>Crear cuenta</button>
+          <button id="modalSaveBtn" class="btn btn-primary" type="button" hidden>Guardar cambios</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de confirmación para eliminar cuenta -->
+    <div id="deleteConfirmModal" class="modal-backdrop" hidden>
+      <div
+        class="confirm-modal-panel"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="deleteConfirmTitle"
+        aria-describedby="deleteConfirmDesc"
+      >
+        <div class="confirm-header">
+          <div class="confirm-icon" aria-hidden="true">
+            <svg class="icon-line" viewBox="0 0 24 24">
+              <path d="M3 6h18" />
+              <path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6" />
+              <path d="M6.5 6l1 13.5a2 2 0 0 0 2 1.5h5a2 2 0 0 0 2-1.5L17.5 6" />
+              <path d="M10 10.5v6M14 10.5v6" />
+            </svg>
+          </div>
+          <h2 id="deleteConfirmTitle" class="confirm-title">Eliminar cuenta</h2>
+        </div>
+
+        <p id="deleteConfirmDesc" class="confirm-copy">
+          Vas a eliminar <span id="deleteAccountName" class="confirm-account-name">esta cuenta</span>. Esta acción borrará su configuración y saldo inicial en Firebase.
+        </p>
+
+        <div class="confirm-actions">
+          <button id="cancelDeleteBtn" class="btn btn-secondary" type="button">Cancelar</button>
+          <button id="confirmDeleteBtn" class="btn-danger-solid" type="button">Eliminar</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./dashboard.js"></script>
+  </body>
+</html>

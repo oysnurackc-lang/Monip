@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cuentas — Registro</title>
+    <script>
+      (() => {
+        const key = "finanzas_familia_theme";
+        const saved = localStorage.getItem(key);
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const theme = saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      })();
+    </script>
+    <link rel="stylesheet" href="../../shared/theme.css" />
+    <link rel="stylesheet" href="./register.css" />
+  </head>
+  <body>
+    <div class="reg-shell">
+      <header class="reg-topbar">
+        <a class="brand-link" href="../welcome/index.html">
+          <span class="brand-mark" aria-hidden="true">
+            <svg class="icon-line" viewBox="0 0 24 24">
+              <rect x="3" y="6" width="18" height="12" rx="2.5" />
+              <path d="M3 10.5h18" />
+              <circle cx="16.5" cy="14.5" r="1" />
+            </svg>
+          </span>
+          <span>Casa &amp; Cuentas</span>
+        </a>
+
+        <button
+          id="themeToggle"
+          class="theme-toggle"
+          type="button"
+          aria-label="Cambiar tema"
+          title="Cambiar tema"
+        >
+          <svg class="icon-line icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.35 15.35A8.5 8.5 0 0 1 8.65 3.65a8.5 8.5 0 1 0 11.7 11.7Z" />
+          </svg>
+          <svg class="icon-line icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77" />
+          </svg>
+        </button>
+      </header>
+
+      <nav class="stepper" aria-label="Fases de registro">
+        <button class="step-pill is-active" type="button" data-step="1">
+          <span class="step-num">1</span>
+          <span>Correo y contraseña</span>
+        </button>
+        <button class="step-pill" type="button" data-step="2">
+          <span class="step-num">2</span>
+          <span>Datos personales</span>
+        </button>
+        <button class="step-pill" type="button" data-step="3">
+          <span class="step-num">3</span>
+          <span>Personalización</span>
+        </button>
+        <button class="step-pill" type="button" data-step="4">
+          <span class="step-num">4</span>
+          <span>Finalizar</span>
+        </button>
+      </nav>
+
+      <main class="reg-main">
+        <section class="phase-panel">
+          <!-- FASE 1 -->
+          <div class="phase-step" data-phase="1">
+            <h1 class="phase-title">Crea tu acceso</h1>
+            <p class="phase-desc">Fase 1 de 4 · Correo electrónico y verificación de contraseña.</p>
+
+            <div class="form-stack">
+              <div class="field">
+                <label for="emailInput">Correo electrónico</label>
+                <input id="emailInput" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" />
+                <span class="field-error" id="emailError"></span>
+              </div>
+
+              <div class="field">
+                <label for="passwordInput">Contraseña</label>
+                <div class="input-wrap">
+                  <input id="passwordInput" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
+                  <button class="eye-btn" type="button" data-toggle-pass="passwordInput" aria-label="Mostrar u ocultar contraseña">
+                    <svg class="icon-line" viewBox="0 0 24 24">
+                      <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+                      <circle cx="12" cy="12" r="2.8" />
+                    </svg>
+                  </button>
+                </div>
+                <span class="field-error" id="passwordError"></span>
+              </div>
+
+              <div class="field">
+                <label for="passwordConfirmInput">Repite la contraseña</label>
+                <div class="input-wrap">
+                  <input id="passwordConfirmInput" type="password" autocomplete="new-password" placeholder="Escribe la misma contraseña" />
+                  <button class="eye-btn" type="button" data-toggle-pass="passwordConfirmInput" aria-label="Mostrar u ocultar contraseña">
+                    <svg class="icon-line" viewBox="0 0 24 24">
+                      <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+                      <circle cx="12" cy="12" r="2.8" />
+                    </svg>
+                  </button>
+                </div>
+                <span class="field-error" id="passwordConfirmError"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- FASE 2 -->
+          <div class="phase-step" data-phase="2" hidden>
+            <div class="phase-grid">
+              <div>
+                <h1 class="phase-title">Datos personales</h1>
+                <p class="phase-desc">Fase 2 de 4 · Tu tarjeta se actualiza mientras escribes.</p>
+
+                <div class="form-stack">
+                  <div class="field">
+                    <label for="firstNameInput">Nombre</label>
+                    <input id="firstNameInput" type="text" placeholder="Ej. Lucía" />
+                    <span class="field-error" id="firstNameError"></span>
+                  </div>
+
+                  <div class="field">
+                    <label for="lastNameInput">Apellidos</label>
+                    <input id="lastNameInput" type="text" placeholder="Ej. Gómez Pérez" />
+                    <span class="field-error" id="lastNameError"></span>
+                  </div>
+
+                  <div class="field">
+                    <label for="birthDateInput">Fecha de nacimiento (dd/mm/aaaa)</label>
+                    <input id="birthDateInput" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" />
+                    <span class="field-error" id="birthDateError"></span>
+                  </div>
+
+                  <div class="field">
+                    <label for="genderSelect">Género</label>
+                    <select id="genderSelect">
+                      <option value="">Selecciona una opción</option>
+                      <option value="hombre">Hombre</option>
+                      <option value="mujer">Mujer</option>
+                    </select>
+                    <span class="field-error" id="genderError"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-stage">
+                <article class="bank-card" data-card-preview>
+                  <div class="card-top">
+                    <div class="card-chip" aria-hidden="true"></div>
+                    <div class="card-logo-badge" data-card-logo aria-hidden="true"></div>
+                  </div>
+                  <div class="card-middle">
+                    <span>PERFIL FAMILIAR</span>
+                    <span data-card-gender>--</span>
+                  </div>
+                  <div class="card-bottom">
+                    <div>
+                      <span class="card-label">Titular</span>
+                      <div class="card-holder" data-card-holder>NOMBRE Y APELLIDOS</div>
+                    </div>
+                    <div class="card-meta-right">
+                      <span class="card-label">Nacimiento</span>
+                      <span data-card-birth>dd/mm/aaaa</span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+
+          <!-- FASE 3 -->
+          <div class="phase-step" data-phase="3" hidden>
+            <div class="phase-grid">
+              <div>
+                <h1 class="phase-title">Personaliza tu tarjeta</h1>
+                <p class="phase-desc">Fase 3 de 4 · Elige logotipo y color con contraste automático.</p>
+
+                <div class="custom-section-title">Logotipo minimalista</div>
+                <div class="logo-grid" id="logoGrid"></div>
+
+                <div class="custom-section-title">Color de fondo (10 opciones)</div>
+                <div class="color-grid" id="colorGrid"></div>
+              </div>
+
+              <div class="card-stage">
+                <article class="bank-card" data-card-preview>
+                  <div class="card-top">
+                    <div class="card-chip" aria-hidden="true"></div>
+                    <div class="card-logo-badge" data-card-logo aria-hidden="true"></div>
+                  </div>
+                  <div class="card-middle">
+                    <span>PERFIL FAMILIAR</span>
+                    <span data-card-gender>--</span>
+                  </div>
+                  <div class="card-bottom">
+                    <div>
+                      <span class="card-label">Titular</span>
+                      <div class="card-holder" data-card-holder>NOMBRE Y APELLIDOS</div>
+                    </div>
+                    <div class="card-meta-right">
+                      <span class="card-label">Nacimiento</span>
+                      <span data-card-birth>dd/mm/aaaa</span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+
+          <!-- FASE 4 -->
+          <div class="phase-step" data-phase="4" hidden>
+            <div class="finish-box">
+              <div>
+                <h1 class="phase-title">Listo para registrar</h1>
+                <p class="phase-desc">Fase 4 de 4 · Revisa tu tarjeta y guarda tu perfil en Firebase.</p>
+              </div>
+
+              <article class="bank-card" data-card-preview>
+                <div class="card-top">
+                  <div class="card-chip" aria-hidden="true"></div>
+                  <div class="card-logo-badge" data-card-logo aria-hidden="true"></div>
+                </div>
+                <div class="card-middle">
+                  <span>PERFIL FAMILIAR</span>
+                  <span data-card-gender>--</span>
+                </div>
+                <div class="card-bottom">
+                  <div>
+                    <span class="card-label">Titular</span>
+                    <div class="card-holder" data-card-holder>NOMBRE Y APELLIDOS</div>
+                  </div>
+                  <div class="card-meta-right">
+                    <span class="card-label">Nacimiento</span>
+                    <span data-card-birth>dd/mm/aaaa</span>
+                  </div>
+                </div>
+              </article>
+
+              <div class="finish-summary" id="finishSummary"></div>
+            </div>
+          </div>
+
+          <div class="status-banner" id="statusBanner" hidden></div>
+
+          <div class="phase-nav">
+            <button class="btn btn-secondary" id="prevBtn" type="button">Anterior</button>
+            <button class="btn btn-primary" id="nextBtn" type="button">Siguiente</button>
+            <button class="btn btn-primary" id="submitBtn" type="button" hidden>Registrarse</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./register.js"></script>
+  </body>
+</html>
