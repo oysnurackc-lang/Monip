@@ -249,7 +249,7 @@ function renderAccountDetail() {
 
   if (heroBalance) heroBalance.textContent = formatCurrency(tl.currentBalance);
   if (heroAnchorNote) {
-    heroAnchorNote.textContent = `Saldo inicial fijo: ${formatCurrency(acc.saldoInicial?.cantidad || 0)} (${tl.anchorDay})`;
+    heroAnchorNote.textContent = ``;
   }
 
   const maxBar = Math.max(currentMonth.income, currentMonth.expense, 1);
