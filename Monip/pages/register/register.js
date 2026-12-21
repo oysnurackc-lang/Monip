@@ -229,11 +229,7 @@ function renderCardPreview() {
     card.querySelector("[data-card-birth]").textContent = birthText;
   });
 
-  finishSummary.innerHTML = `
-    <span class="finish-chip">Correo: ${state.email || "-"}</span>
-    <span class="finish-chip">Logo ID: ${logo.id}</span>
-    <span class="finish-chip">Color ID: ${color.id}</span>
-  `;
+  
 }
 
 function syncStepUI() {
