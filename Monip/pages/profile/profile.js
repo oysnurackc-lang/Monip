@@ -141,7 +141,7 @@ function scheduleProfileSave(patch) {
         ...patch,
         updatedAt: serverTimestamp(),
       });
-      setSyncState("ok", "Sincronizado con Firebase");
+      setSyncState("ok", "Sincronizado");
       profileFeedback.textContent = "Guardado automáticamente.";
       profileFeedback.className = "inline-feedback is-ok";
     } catch {
@@ -232,7 +232,7 @@ changePasswordBtn.addEventListener("click", async () => {
     confirmPasswordInput.value = "";
     passwordFeedback.textContent = "Contraseña actualizada en Firebase.";
     passwordFeedback.className = "inline-feedback is-ok";
-    setSyncState("ok", "Sincronizado con Firebase");
+    setSyncState("ok", "Sincronizado");
   } catch (error) {
     const msg =
       error?.code === "auth/requires-recent-login"
@@ -284,7 +284,7 @@ onAuthStateChanged(auth, async (user) => {
 
     renderCustomizers();
     renderCard();
-    setSyncState("ok", "Sincronizado con Firebase");
+    setSyncState("ok", "Sincronizado");
   } catch {
     setSyncState("error", "Error al cargar perfil");
   }
