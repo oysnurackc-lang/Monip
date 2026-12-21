@@ -15,6 +15,9 @@ const params = new URLSearchParams(window.location.search);
 const accountId = params.get("accountId") || "";
 const rawMode = params.get("mode");
 const mode = rawMode === "category" ? "category" : rawMode === "day" ? "day" : "month";
+const filterPeriod = params.get("period") || "";
+const filterFrom = params.get("from") || "";
+const hasExplicitMonth = params.has("month");
 const filterMonth = params.get("month") || getMonthKey(new Date());
 const filterCategory = decodeURIComponent(params.get("category") || "");
 const filterDate = params.get("date") || "";
@@ -49,6 +52,14 @@ const cancelDeleteBtn = document.getElementById("cancelDeleteBtn");
 const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
 const deleteModalText = document.getElementById("deleteModalText");
 
+const PERIOD_LABELS = {
+  "1m": "último mes",
+  "3m": "últimos 3 meses",
+  "6m": "últimos 6 meses",
+  "12m": "último año",
+  all: "todo el historial",
+};
+
 let currentUser = null;
 let accountsMap = {};
 let movementsMap = {};
@@ -56,7 +67,10 @@ let editingMovId = null;
 let deletingMovId = null;
 
 function formatCurrency(val) {
-  return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(Number(val) || 0);
+  return new Intl.NumberFormat("es-ES", {
+    style: "currency",
+    currency: "EUR",
+  }).format(Number(val) || 0);
 }
 
 function formatDateEs(input) {
@@ -67,6 +81,12 @@ function formatDateEs(input) {
   const d = new Date(datePart);
   if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+function parseFromDate(fromStr) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fromStr)) return null;
+  const [y, m, d] = fromStr.split("-").map(Number);
+  return new Date(y, m - 1, d, 0, 0, 0, 0);
 }
 
 function isTransfer(m) {
@@ -103,10 +123,12 @@ function findLinkedTransferIds(targetId, targetMov) {
 }
 
 function getFilteredMovements() {
+  const fromDate = parseFromDate(filterFrom);
+
   return Object.entries(movementsMap)
     .map(([id, m]) => ({ id, ...m }))
     .filter((m) => {
-      if (m.accountId !== accountId || !m.date) return false;
+      if (!m || m.accountId !== accountId || !m.date) return false;
       const d = new Date(m.date);
       if (Number.isNaN(d.getTime())) return false;
 
@@ -114,11 +136,19 @@ function getFilteredMovements() {
         return toDayKey(m.date) === filterDate;
       }
 
-      const mKey = getMonthKey(d);
-      if (mode === "month") return mKey === filterMonth;
+      if (mode === "month") {
+        return getMonthKey(d) === filterMonth;
+      }
 
-      const catMatch = (m.category || "").toLowerCase() === filterCategory.toLowerCase();
-      return filterMonth ? mKey === filterMonth && catMatch : catMatch;
+      const isTr = isTransfer(m);
+      const effectiveCategory = isTr ? "Transferencia" : (m.category || "").trim();
+      const catMatch = effectiveCategory.toLowerCase() === filterCategory.toLowerCase();
+      if (!catMatch) return false;
+
+      if (filterPeriod === "all") return true;
+      if (fromDate) return d >= fromDate;
+      if (hasExplicitMonth && filterMonth) return getMonthKey(d) === filterMonth;
+      return true;
     })
     .sort((a, b) => new Date(b.date) - new Date(a.date));
 }
@@ -128,19 +158,20 @@ function renderAll() {
   const filtered = getFilteredMovements();
 
   if (mode === "day") {
-    pageTitle.textContent = `Día · ${formatDateEs(filterDate)}`;
-    summaryKicker.textContent = "Resumen diario";
-    summaryTitle.textContent = `${accName} — ${formatDateEs(filterDate)}`;
+    if (pageTitle) pageTitle.textContent = `Día · ${formatDateEs(filterDate)}`;
+    if (summaryKicker) summaryKicker.textContent = "Resumen diario";
+    if (summaryTitle) summaryTitle.textContent = `${accName} — ${formatDateEs(filterDate)}`;
   } else if (mode === "month") {
-    pageTitle.textContent = `Movimientos · ${filterMonth}`;
-    summaryKicker.textContent = "Resumen mensual";
-    summaryTitle.textContent = `${accName} — ${filterMonth}`;
+    if (pageTitle) pageTitle.textContent = `Movimientos · ${filterMonth}`;
+    if (summaryKicker) summaryKicker.textContent = "Resumen mensual";
+    if (summaryTitle) summaryTitle.textContent = `${accName} — ${filterMonth}`;
   } else {
-    pageTitle.textContent = `Categoría · ${filterCategory}`;
-    summaryKicker.textContent = "Resumen de categoría";
-    summaryTitle.textContent = filterCategory || "Categoría";
+    const periodSuffix = PERIOD_LABELS[filterPeriod] ? ` (${PERIOD_LABELS[filterPeriod]})` : "";
+    if (pageTitle) pageTitle.textContent = `Categoría · ${filterCategory}${periodSuffix}`;
+    if (summaryKicker) summaryKicker.textContent = "Resumen de categoría";
+    if (summaryTitle) summaryTitle.textContent = `${filterCategory || "Categoría"}${periodSuffix}`;
   }
-  pageSubtitle.textContent = `Cuenta: ${accName}`;
+  if (pageSubtitle) pageSubtitle.textContent = `Cuenta: ${accName}`;
 
   let income = 0;
   let expense = 0;
@@ -150,10 +181,12 @@ function renderAll() {
     if (m.type === "expense" || m.type === "transfer_out") expense += amt;
   }
 
-  sumCount.textContent = String(filtered.length);
-  sumIncome.textContent = formatCurrency(income);
-  sumExpense.textContent = formatCurrency(expense);
-  sumNet.textContent = formatCurrency(income - expense);
+  if (sumCount) sumCount.textContent = String(filtered.length);
+  if (sumIncome) sumIncome.textContent = formatCurrency(income);
+  if (sumExpense) sumExpense.textContent = formatCurrency(expense);
+  if (sumNet) sumNet.textContent = formatCurrency(income - expense);
+
+  if (!movementsList) return;
 
   if (!filtered.length) {
     movementsList.innerHTML = `<div class="empty-state">No hay movimientos en este filtro.</div>`;
@@ -168,8 +201,8 @@ function renderAll() {
         m.type === "income"
           ? "Ingreso"
           : m.type === "expense"
-          ? "Gasto"
-          : "Transferencia";
+            ? "Gasto"
+            : "Transferencia";
 
       return `
         <article class="movement-item" data-mov-id="${m.id}">
@@ -207,20 +240,22 @@ function openEditModal(movId) {
   const m = movementsMap[movId];
   if (!m) return;
   editingMovId = movId;
-  editError.textContent = "";
+  if (editError) editError.textContent = "";
 
   const isTr = isTransfer(m);
-  transferNotice.hidden = !isTr;
-  editAmountInput.value = Number(m.amount) || 0;
-  editDateInput.value = toDayKey(m.date);
-  editCategoryInput.value = isTr ? "Transferencia" : m.category || "";
-  editCategoryInput.disabled = isTr;
-  editNoteInput.value = m.note || "";
+  if (transferNotice) transferNotice.hidden = !isTr;
+  if (editAmountInput) editAmountInput.value = Number(m.amount) || 0;
+  if (editDateInput) editDateInput.value = toDayKey(m.date);
+  if (editCategoryInput) {
+    editCategoryInput.value = isTr ? "Transferencia" : m.category || "";
+    editCategoryInput.disabled = isTr;
+  }
+  if (editNoteInput) editNoteInput.value = m.note || "";
 
-  editModal.hidden = false;
+  if (editModal) editModal.hidden = false;
 }
 
-saveEditBtn.addEventListener("click", async () => {
+saveEditBtn?.addEventListener("click", async () => {
   if (!currentUser || !editingMovId) return;
   const targetMov = movementsMap[editingMovId];
   if (!targetMov) return;
@@ -269,13 +304,15 @@ function openDeleteModal(movId) {
   const m = movementsMap[movId];
   if (!m) return;
   deletingMovId = movId;
-  deleteModalText.textContent = isTransfer(m)
-    ? "Esta transferencia se eliminará de ambas cuentas afectadas."
-    : "¿Seguro que quieres eliminar este movimiento?";
-  deleteModal.hidden = false;
+  if (deleteModalText) {
+    deleteModalText.textContent = isTransfer(m)
+      ? "Esta transferencia se eliminará de ambas cuentas afectadas."
+      : "¿Seguro que quieres eliminar este movimiento?";
+  }
+  if (deleteModal) deleteModal.hidden = false;
 }
 
-confirmDeleteBtn.addEventListener("click", async () => {
+confirmDeleteBtn?.addEventListener("click", async () => {
   if (!currentUser || !deletingMovId) return;
   const targetMov = movementsMap[deletingMovId];
   if (!targetMov) return;
@@ -294,13 +331,17 @@ confirmDeleteBtn.addEventListener("click", async () => {
 });
 
 [closeEditModalBtn, cancelEditBtn].forEach((b) =>
-  b.addEventListener("click", () => (editModal.hidden = true))
+  b?.addEventListener("click", () => {
+    if (editModal) editModal.hidden = true;
+  })
 );
 [closeDeleteModalBtn, cancelDeleteBtn].forEach((b) =>
-  b.addEventListener("click", () => (deleteModal.hidden = true))
+  b?.addEventListener("click", () => {
+    if (deleteModal) deleteModal.hidden = true;
+  })
 );
 
-backToAccountBtn.addEventListener("click", () => {
+backToAccountBtn?.addEventListener("click", () => {
   window.location.href = `../account/index.html?id=${encodeURIComponent(accountId)}`;
 });
 
