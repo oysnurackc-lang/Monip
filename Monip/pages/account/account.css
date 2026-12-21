@@ -230,6 +230,45 @@
   font-size: 1.1rem;
 }
 
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.category-period-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.period-pill {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.period-pill:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.period-pill.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .month-card {
   padding: 14px 16px;
   border-radius: var(--radius-md);
@@ -268,6 +307,13 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.category-row:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .category-amounts {

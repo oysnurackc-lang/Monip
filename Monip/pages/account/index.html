@@ -67,12 +67,23 @@
 
         <section class="two-col-grid">
           <div class="panel-box">
-            <h2>Mes actual y 5 anteriores</h2>
+            <div class="panel-head">
+              <h2>Mes actual y 5 anteriores</h2>
+            </div>
             <div id="monthsList" class="form-stack"></div>
           </div>
 
           <div class="panel-box">
-            <h2>Categorías (último mes)</h2>
+            <div class="panel-head">
+              <h2 id="categoriesTitle">Categorías (último mes)</h2>
+              <div class="category-period-bar" role="group" aria-label="Periodo de categorías">
+                <button type="button" class="period-pill is-active" data-cat-period="1m">Último mes</button>
+                <button type="button" class="period-pill" data-cat-period="3m">3 meses</button>
+                <button type="button" class="period-pill" data-cat-period="6m">6 meses</button>
+                <button type="button" class="period-pill" data-cat-period="12m">Último año</button>
+                <button type="button" class="period-pill" data-cat-period="all">Todo</button>
+              </div>
+            </div>
             <div id="categoriesList" class="form-stack"></div>
           </div>
         </section>

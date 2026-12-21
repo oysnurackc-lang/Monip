@@ -1,6 +1,6 @@
 import { mountAppShell } from "../../shared/app-shell.js";
 import { getCardColor } from "../../shared/card-catalog.js";
-import { computeAccountTimeline } from "../../shared/finance-calc.js";
+import { computeAccountTimeline, getMonthKey } from "../../shared/finance-calc.js";
 import { auth, db } from "../../config/firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import {
@@ -8,7 +8,6 @@ import {
   get,
   push,
   set,
-  update,
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
 mountAppShell("dashboard");
@@ -30,9 +29,9 @@ const heroExpenseBar = document.getElementById("heroExpenseBar");
 const heroIncomeVal = document.getElementById("heroIncomeVal");
 const heroExpenseVal = document.getElementById("heroExpenseVal");
 const monthsList = document.getElementById("monthsList");
+const categoriesTitle = document.getElementById("categoriesTitle");
 const categoriesList = document.getElementById("categoriesList");
 
-// Modal movimiento
 const movementModal = document.getElementById("movementModal");
 const openMovementBtn = document.getElementById("openMovementBtn");
 const closeMovModalBtn = document.getElementById("closeMovModalBtn");
@@ -45,7 +44,6 @@ const catSuggestions = document.getElementById("catSuggestions");
 const movNoteInput = document.getElementById("movNoteInput");
 const movError = document.getElementById("movError");
 
-// Modal transferencia
 const transferModal = document.getElementById("transferModal");
 const openTransferBtn = document.getElementById("openTransferBtn");
 const closeTrModalBtn = document.getElementById("closeTrModalBtn");
@@ -57,21 +55,123 @@ const trDateInput = document.getElementById("trDateInput");
 const trNoteInput = document.getElementById("trNoteInput");
 const trError = document.getElementById("trError");
 
+const CATEGORY_PERIOD_LABELS = {
+  "1m": "último mes",
+  "3m": "últimos 3 meses",
+  "6m": "últimos 6 meses",
+  "12m": "último año",
+  all: "todo el historial",
+};
+
 let currentUser = null;
 let accountsMap = {};
 let movementsMap = {};
 let categoriesCatalog = [];
 let movType = "expense";
+let categoryPeriod = "1m";
 
 function formatCurrency(val) {
-  return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(Number(val) || 0);
+  return new Intl.NumberFormat("es-ES", {
+    style: "currency",
+    currency: "EUR",
+  }).format(Number(val) || 0);
 }
 
 function todayInputValue() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function sanitizeFirebaseKey(label) {
+  return label
+    .trim()
+    .toLowerCase()
+    .replace(/[.#$/[\]]/g, "_")
+    .replace(/\s+/g, "_");
+}
+
+function getPeriodCutoffDate(period) {
+  if (period === "all") return null;
+  const monthsBack = { "1m": 1, "3m": 3, "6m": 6, "12m": 12 }[period] ?? 1;
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth() - (monthsBack - 1), 1);
+}
+
+function buildMovementsUrl(category) {
+  const query = new URLSearchParams({
+    accountId: currentAccountId,
+    mode: "category",
+    category,
+    period: categoryPeriod,
+  });
+
+  if (categoryPeriod === "1m") {
+    query.set("month", getMonthKey(new Date()));
+  } else {
+    const cutoff = getPeriodCutoffDate(categoryPeriod);
+    if (cutoff) {
+      const yyyy = cutoff.getFullYear();
+      const mm = String(cutoff.getMonth() + 1).padStart(2, "0");
+      const dd = String(cutoff.getDate()).padStart(2, "0");
+      query.set("from", `${yyyy}-${mm}-${dd}`);
+    }
+  }
+
+  return `../movements/index.html?${query.toString()}`;
+}
+
+function computeCategoriesForPeriod(accountId, period) {
+  const cutoff = getPeriodCutoffDate(period);
+  const map = new Map();
+
+  for (const m of Object.values(movementsMap || {})) {
+    if (!m || m.accountId !== accountId || !m.date) continue;
+    const d = new Date(m.date);
+    if (Number.isNaN(d.getTime())) continue;
+    if (cutoff && d < cutoff) continue;
+
+    const isTransfer = m.type === "transfer_in" || m.type === "transfer_out";
+    const category = isTransfer ? "Transferencia" : (m.category || "Sin categoría").trim();
+    const amt = Number(m.amount) || 0;
+    const entry = map.get(category) || {
+      category,
+      income: 0,
+      expense: 0,
+      isTransfer,
+      hasIncomeType: false,
+    };
+
+    if (isTransfer) {
+      entry.isTransfer = true;
+      if (m.type === "transfer_in") entry.income += amt;
+      if (m.type === "transfer_out") entry.expense += amt;
+    } else if (m.type === "income") {
+      entry.hasIncomeType = true;
+      entry.income += amt;
+    } else {
+      entry.expense += amt;
+    }
+
+    map.set(category, entry);
+  }
+
+  return [...map.values()].sort((a, b) => b.expense + b.income - (a.expense + a.income));
+}
+
+function renderCategoryAmounts(c) {
+  if (c.isTransfer) {
+    const lines = [];
+    if (c.income > 0) lines.push(`<div>Ingresos: ${formatCurrency(c.income)}</div>`);
+    if (c.expense > 0) lines.push(`<div>Gastos: ${formatCurrency(c.expense)}</div>`);
+    return lines.join("") || `<div>${formatCurrency(0)}</div>`;
+  }
+  if (c.hasIncomeType || c.category.toLowerCase() === "ingreso") {
+    return `<div>Ingresos: ${formatCurrency(c.income)}</div>`;
+  }
+  return `<div>Gastos: ${formatCurrency(c.expense)}</div>`;
+}
+
 function renderBankLogo(box, bankName, logoFile) {
+  if (!box) return;
   if (logoFile) {
     box.innerHTML = `<img src="${BANK_LOGO_BASE_URL}${logoFile}" alt="${bankName}" />`;
     box.querySelector("img")?.addEventListener("error", () => {
@@ -83,6 +183,7 @@ function renderBankLogo(box, bankName, logoFile) {
 }
 
 function renderSwitcher() {
+  if (!accountSwitcher) return;
   const entries = Object.entries(accountsMap);
   accountSwitcher.innerHTML = entries
     .map(([id, acc]) => {
@@ -102,6 +203,35 @@ function renderSwitcher() {
     .join("");
 }
 
+function renderCategoriesOnly() {
+  if (!currentAccountId || !categoriesList) return;
+  const label = CATEGORY_PERIOD_LABELS[categoryPeriod] || "último mes";
+  if (categoriesTitle) categoriesTitle.textContent = `Categorías (${label})`;
+
+  const categories = computeCategoriesForPeriod(currentAccountId, categoryPeriod);
+
+  categoriesList.innerHTML = categories.length
+    ? categories
+        .map(
+          (c, idx) => `
+            <div class="category-row" data-cat-index="${idx}">
+              <strong>${c.category}</strong>
+              <div class="category-amounts">${renderCategoryAmounts(c)}</div>
+            </div>
+          `
+        )
+        .join("")
+    : `<span class="anchor-note">Sin movimientos en ${label}.</span>`;
+
+  categoriesList.querySelectorAll("[data-cat-index]").forEach((el) => {
+    const item = categories[Number(el.dataset.catIndex)];
+    if (!item) return;
+    el.addEventListener("click", () => {
+      window.location.href = buildMovementsUrl(item.category);
+    });
+  });
+}
+
 function renderAccountDetail() {
   const acc = accountsMap[currentAccountId];
   if (!acc) return;
@@ -109,75 +239,66 @@ function renderAccountDetail() {
   const p = acc.personalizacion || {};
   const color = getCardColor(p.colorId);
   const tl = computeAccountTimeline({ id: currentAccountId, ...acc }, movementsMap, 6);
-  const currentMonth = tl.months[0];
+  const currentMonth = tl.months?.[0] || { income: 0, expense: 0 };
 
-  heroCard.style.setProperty("--card-bg", color.bg);
-  heroCard.style.setProperty("--card-accent", color.accent);
-  heroCard.classList.toggle("is-dark-ink", color.contrast === "dark");
+  heroCard?.style.setProperty("--card-bg", color.bg);
+  heroCard?.style.setProperty("--card-accent", color.accent);
+  heroCard?.classList.toggle("is-dark-ink", color.contrast === "dark");
   renderBankLogo(heroBankLogoBox, p.banco || "", p.bancoLogo || "");
-  heroAccountName.textContent = p.nombreCuenta || "Cuenta";
+  if (heroAccountName) heroAccountName.textContent = p.nombreCuenta || "Cuenta";
 
-  heroBalance.textContent = formatCurrency(tl.currentBalance);
-  heroAnchorNote.textContent = `Saldo inicial fijo: ${formatCurrency(acc.saldoInicial?.cantidad || 0)} (${tl.anchorDay})`;
+  if (heroBalance) heroBalance.textContent = formatCurrency(tl.currentBalance);
+  if (heroAnchorNote) {
+    heroAnchorNote.textContent = `Saldo inicial fijo: ${formatCurrency(acc.saldoInicial?.cantidad || 0)} (${tl.anchorDay})`;
+  }
 
   const maxBar = Math.max(currentMonth.income, currentMonth.expense, 1);
-  heroIncomeBar.style.width = `${Math.round((currentMonth.income / maxBar) * 100)}%`;
-  heroExpenseBar.style.width = `${Math.round((currentMonth.expense / maxBar) * 100)}%`;
-  heroIncomeVal.textContent = formatCurrency(currentMonth.income);
-  heroExpenseVal.textContent = formatCurrency(currentMonth.expense);
+  if (heroIncomeBar) heroIncomeBar.style.width = `${Math.round((currentMonth.income / maxBar) * 100)}%`;
+  if (heroExpenseBar) heroExpenseBar.style.width = `${Math.round((currentMonth.expense / maxBar) * 100)}%`;
+  if (heroIncomeVal) heroIncomeVal.textContent = formatCurrency(currentMonth.income);
+  if (heroExpenseVal) heroExpenseVal.textContent = formatCurrency(currentMonth.expense);
 
-  monthsList.innerHTML = tl.months
-    .map(
-      (m) => `
-        <article class="month-card" data-month-key="${m.key}">
-          <div class="month-card-top">
-            <span>${m.label}</span>
-            <span>${m.isCurrent ? "Actual" : "Cerrado"}</span>
-          </div>
-          <div class="month-stats">
-            <span>Inicio: <strong>${formatCurrency(m.startBalance)}</strong></span>
-            <span>${m.isCurrent ? "Actual" : "Cierre"}: <strong>${formatCurrency(m.endBalance)}</strong></span>
-            <span>Ingresos: <strong>${formatCurrency(m.income)}</strong></span>
-            <span>Gastos: <strong>${formatCurrency(m.expense)}</strong></span>
-          </div>
-        </article>
-      `
-    )
-    .join("");
-
-  categoriesList.innerHTML = tl.categories.length
-    ? tl.categories
-        .map(
-          (c) => `
-            <div class="category-row" data-category="${encodeURIComponent(c.category)}">
-              <strong>${c.category}</strong>
-              <div class="category-amounts">
-                <div>Ingresos: ${formatCurrency(c.income)}</div>
-                <div>Gastos: ${formatCurrency(c.expense)}</div>
-              </div>
+  if (monthsList) {
+    monthsList.innerHTML = (tl.months || [])
+      .map(
+        (m) => `
+          <article class="month-card" data-month-key="${m.key}">
+            <div class="month-card-top">
+              <span>${m.label}</span>
+              <span>${m.isCurrent ? "Actual" : "Cerrado"}</span>
             </div>
-          `
-        )
-        .join("")
-    : `<span class="anchor-note">Sin movimientos en el último mes.</span>`;
+            <div class="month-stats">
+              <span>Inicio: <strong>${formatCurrency(m.startBalance)}</strong></span>
+              <span>${m.isCurrent ? "Actual" : "Cierre"}: <strong>${formatCurrency(m.endBalance)}</strong></span>
+              <span>Ingresos: <strong>${formatCurrency(m.income)}</strong></span>
+              <span>Gastos: <strong>${formatCurrency(m.expense)}</strong></span>
+            </div>
+          </article>
+        `
+      )
+      .join("");
 
-  monthsList.querySelectorAll("[data-month-key]").forEach((el) => {
-    el.style.cursor = "pointer";
-    el.addEventListener("click", () => {
-      const monthKey = el.dataset.monthKey;
-      window.location.href = `../movements/index.html?accountId=${encodeURIComponent(currentAccountId)}&mode=month&month=${encodeURIComponent(monthKey)}`;
+    monthsList.querySelectorAll("[data-month-key]").forEach((el) => {
+      el.style.cursor = "pointer";
+      el.addEventListener("click", () => {
+        const monthKey = el.dataset.monthKey;
+        window.location.href = `../movements/index.html?accountId=${encodeURIComponent(currentAccountId)}&mode=month&month=${encodeURIComponent(monthKey)}`;
+      });
     });
-  });
+  }
 
-  categoriesList.querySelectorAll("[data-category]").forEach((el) => {
-    el.style.cursor = "pointer";
-    el.addEventListener("click", () => {
-      const category = el.dataset.category;
-      const currentMonthKey = tl.months[0]?.key || "";
-      window.location.href = `../movements/index.html?accountId=${encodeURIComponent(currentAccountId)}&mode=category&category=${category}&month=${encodeURIComponent(currentMonthKey)}`;
-    });
-  });
+  renderCategoriesOnly();
 }
+
+document.querySelectorAll("[data-cat-period]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    categoryPeriod = btn.dataset.catPeriod;
+    document.querySelectorAll("[data-cat-period]").forEach((b) => {
+      b.classList.toggle("is-active", b === btn);
+    });
+    renderCategoriesOnly();
+  });
+});
 
 async function refreshAll() {
   if (!currentUser) return;
@@ -199,7 +320,6 @@ async function refreshAll() {
   renderAccountDetail();
 }
 
-// Movimiento modal
 function syncMovTypeUI() {
   document.querySelectorAll("[data-mov-type]").forEach((btn) => {
     btn.classList.toggle("is-active", btn.dataset.movType === movType);
@@ -214,7 +334,7 @@ function syncMovTypeUI() {
   }
 }
 
-openMovementBtn.addEventListener("click", () => {
+openMovementBtn?.addEventListener("click", () => {
   movType = "expense";
   movAmountInput.value = "";
   movDateInput.value = todayInputValue();
@@ -232,7 +352,7 @@ document.querySelectorAll("[data-mov-type]").forEach((btn) => {
   });
 });
 
-movCategoryInput.addEventListener("input", () => {
+movCategoryInput?.addEventListener("input", () => {
   if (movType === "income") return;
   const q = movCategoryInput.value.trim().toLowerCase();
   const matches = categoriesCatalog.filter((c) => c.toLowerCase().includes(q));
@@ -252,7 +372,7 @@ movCategoryInput.addEventListener("input", () => {
   });
 });
 
-saveMovBtn.addEventListener("click", async () => {
+saveMovBtn?.addEventListener("click", async () => {
   movError.textContent = "";
   const amount = Number(movAmountInput.value);
   const date = movDateInput.value;
@@ -281,16 +401,16 @@ saveMovBtn.addEventListener("click", async () => {
     date: `${date}T12:00:00.000Z`,
   });
 
-  if (movType === "expense" && !categoriesCatalog.includes(category)) {
-    await set(ref(db, `users/${currentUser.uid}/categories/${category.toLowerCase().replace(/\s+/g, "_")}`), category);
+  const safeKey = sanitizeFirebaseKey(category);
+  if (movType === "expense" && safeKey && !categoriesCatalog.includes(category)) {
+    await set(ref(db, `users/${currentUser.uid}/categories/${safeKey}`), category);
   }
 
   movementModal.hidden = true;
   await refreshAll();
 });
 
-// Transferencia modal
-openTransferBtn.addEventListener("click", () => {
+openTransferBtn?.addEventListener("click", () => {
   const targets = Object.entries(accountsMap).filter(([id]) => id !== currentAccountId);
   if (!targets.length) return;
   targetAccountSelect.innerHTML = targets
@@ -303,7 +423,7 @@ openTransferBtn.addEventListener("click", () => {
   transferModal.hidden = false;
 });
 
-saveTrBtn.addEventListener("click", async () => {
+saveTrBtn?.addEventListener("click", async () => {
   trError.textContent = "";
   const targetId = targetAccountSelect.value;
   const amount = Number(trAmountInput.value);
@@ -352,8 +472,12 @@ saveTrBtn.addEventListener("click", async () => {
   await refreshAll();
 });
 
-[closeMovModalBtn, cancelMovBtn].forEach((b) => b.addEventListener("click", () => (movementModal.hidden = true)));
-[closeTrModalBtn, cancelTrBtn].forEach((b) => b.addEventListener("click", () => (transferModal.hidden = true)));
+[closeMovModalBtn, cancelMovBtn].forEach((b) =>
+  b?.addEventListener("click", () => (movementModal.hidden = true))
+);
+[closeTrModalBtn, cancelTrBtn].forEach((b) =>
+  b?.addEventListener("click", () => (transferModal.hidden = true))
+);
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
