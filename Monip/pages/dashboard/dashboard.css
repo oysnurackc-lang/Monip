@@ -582,3 +582,35 @@
 .account-card {
   cursor: pointer;
 }
+
+.month-result-row {
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+}
+
+.month-result-row span {
+  color: var(--text-muted);
+  font-weight: 550;
+}
+
+.month-result-row strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.month-result-row.is-gain strong {
+  color: #2f9e6f;
+}
+
+.month-result-row.is-loss strong {
+  color: #d14d5c;
+}
+
+.month-result-row.is-neutral strong {
+  color: var(--text);
+}

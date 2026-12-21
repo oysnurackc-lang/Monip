@@ -319,10 +319,15 @@ function renderAccounts(accountsObj) {
       const currentMonth = tl.months[0] || { income: 0, expense: 0 };
       const income = currentMonth.income;
       const expense = currentMonth.expense;
+      const net = income - expense;
       const currentBalance = tl.currentBalance;
       const maxVal = Math.max(income, expense, 1);
       const incomePct = Math.round((income / maxVal) * 100);
       const expensePct = Math.round((expense / maxVal) * 100);
+
+      const netTone = net > 0 ? "is-gain" : net < 0 ? "is-loss" : "is-neutral";
+      const netLabel = net > 0 ? "Ganancia del mes" : net < 0 ? "Pérdida del mes" : "Sin cambios";
+      const netFormatted = `${net > 0 ? "+" : ""}${formatCurrency(net)}`;
 
       return `
         <article class="account-row" data-account-id="${id}">
@@ -368,6 +373,10 @@ function renderAccounts(accountsObj) {
                   <div class="bar-fill is-expense" style="width:${expensePct}%;"></div>
                 </div>
                 <span class="bar-amount">${formatCurrency(expense)}</span>
+              </div>
+              <div class="month-result-row ${netTone}">
+                <span>${netLabel}</span>
+                <strong>${netFormatted}</strong>
               </div>
             </div>
           </div>
