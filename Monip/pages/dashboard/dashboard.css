@@ -3,16 +3,62 @@
   gap: 20px;
 }
 
+@keyframes accountEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .account-row {
+  position: relative;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: clamp(18px, 3vw, 26px);
+  border-radius: calc(var(--radius-lg) + 4px);
+  padding: clamp(18px, 3vw, 28px);
   box-shadow: var(--shadow);
   display: grid;
   grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-  gap: clamp(18px, 3vw, 32px);
+  gap: clamp(18px, 3vw, 34px);
   align-items: center;
+  animation: accountEnter 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--stagger, 0) * 65ms);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.account-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 55%, transparent),
+    transparent
+  );
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.account-row:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--border));
+}
+
+:root[data-theme="dark"] .account-row {
+  background:
+    radial-gradient(540px 190px at 14% 0%, rgba(56, 196, 151, 0.07), transparent 68%),
+    var(--surface);
+  box-shadow: var(--shadow), var(--surface-glow, 0 0 0 0 transparent);
 }
 
 @media (max-width: 860px) {
@@ -29,21 +75,51 @@
   --card-fg-muted: rgba(245, 250, 247, 0.76);
   --card-border: rgba(245, 250, 247, 0.22);
 
+  position: relative;
+  overflow: hidden;
   width: 100%;
   max-width: 340px;
   aspect-ratio: 1.586 / 1;
   border-radius: 18px;
   padding: 18px 20px;
   background:
-    radial-gradient(circle at 92% 14%, color-mix(in srgb, var(--card-accent) 26%, transparent), transparent 48%),
-    linear-gradient(135deg, var(--card-bg), color-mix(in srgb, var(--card-bg) 74%, #000000));
+    radial-gradient(circle at 92% 14%, color-mix(in srgb, var(--card-accent) 28%, transparent), transparent 48%),
+    linear-gradient(135deg, var(--card-bg), color-mix(in srgb, var(--card-bg) 72%, #000000));
   color: var(--card-fg);
   border: 1px solid var(--card-border);
-  box-shadow: 0 18px 36px -20px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 20px 38px -20px rgba(0, 0, 0, 0.56);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: background 0.25s ease, color 0.2s ease;
+  cursor: pointer;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease,
+    border-color 0.24s ease;
+}
+
+.account-card::after {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 65%
+  );
+  transform: translateX(-55%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.account-card:hover {
+  transform: translateY(-4px) scale(1.012);
+  box-shadow: 0 26px 46px -20px rgba(0, 0, 0, 0.66);
+}
+
+.account-card:hover::after {
+  transform: translateX(55%);
 }
 
 .account-card.is-dark-ink {
@@ -60,6 +136,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.card-chip {
+  width: 34px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--card-border);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--card-fg) 22%, transparent),
+    color-mix(in srgb, var(--card-fg) 6%, transparent)
+  );
+  opacity: 0.85;
 }
 
 .bank-logo-box {
@@ -72,7 +163,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
 }
 
 .bank-logo-box img {
@@ -96,6 +187,8 @@
 .account-card-bottom {
   display: grid;
   gap: 3px;
+  position: relative;
+  z-index: 1;
 }
 
 .account-card-label {
@@ -118,12 +211,19 @@
   gap: 18px;
 }
 
+.account-row-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .balance-block {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 
 .balance-label {
@@ -132,31 +232,80 @@
 }
 
 .balance-value {
-  font-size: clamp(1.65rem, 2.8vw, 2.2rem);
+  font-size: clamp(1.65rem, 2.8vw, 2.25rem);
   font-weight: 700;
   letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.balance-meta-date {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.account-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-action-btn {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.icon-action-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.icon-action-btn.is-danger {
+  color: #c93b4b;
+  border-color: rgba(201, 59, 75, 0.28);
+}
+
+:root[data-theme="dark"] .icon-action-btn.is-danger {
+  color: #ff7b8a;
+}
+
+.icon-action-btn.is-danger:hover {
+  background: rgba(201, 59, 75, 0.14);
+  border-color: rgba(201, 59, 75, 0.5);
 }
 
 .month-chart {
   display: grid;
-  gap: 10px;
-  padding: 16px;
+  gap: 11px;
+  padding: 16px 18px;
   border-radius: var(--radius-md);
   background: var(--surface-elevated);
   border: 1px solid var(--border);
 }
 
 .month-chart-title {
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 650;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
 }
 
 .bar-row {
   display: grid;
-  grid-template-columns: 74px minmax(0, 1fr) 92px;
+  grid-template-columns: 74px minmax(0, 1fr) 98px;
   align-items: center;
   gap: 12px;
   font-size: 0.88rem;
@@ -172,15 +321,15 @@
 .bar-fill {
   height: 100%;
   border-radius: 999px;
-  transition: width 0.3s ease;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bar-fill.is-income {
-  background: #2f9e6f;
+  background: linear-gradient(90deg, #24825a, #38c497);
 }
 
 .bar-fill.is-expense {
-  background: #d14d5c;
+  background: linear-gradient(90deg, #b83b4a, #e25a6a);
 }
 
 .bar-amount {
@@ -189,13 +338,45 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Botón "+" grande (estado vacío y botón debajo del listado) */
+.month-result-row {
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+}
+
+.month-result-row span {
+  color: var(--text-muted);
+  font-weight: 550;
+}
+
+.month-result-row strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.month-result-row.is-gain strong {
+  color: #2f9e6f;
+}
+
+.month-result-row.is-loss strong {
+  color: #d14d5c;
+}
+
+.month-result-row.is-neutral strong {
+  color: var(--text);
+}
+
+/* Botón "+" grande */
 .add-account-btn {
   width: 100%;
-  min-height: 88px;
+  min-height: 92px;
   border-radius: var(--radius-lg);
   border: 1.5px dashed var(--border);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
   color: var(--text-muted);
   font: inherit;
   font-size: 0.96rem;
@@ -203,12 +384,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
   cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  transition:
+    transform 0.18s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .add-account-btn:hover {
+  transform: translateY(-2px);
   border-color: var(--accent);
   color: var(--accent);
   background: var(--accent-soft);
@@ -228,6 +414,11 @@
   color: var(--accent);
   display: grid;
   place-items: center;
+  transition: transform 0.2s ease;
+}
+
+.add-account-btn:hover .plus-circle {
+  transform: scale(1.06);
 }
 
 .add-account-btn.is-empty .plus-circle {
@@ -235,13 +426,24 @@
   height: 64px;
 }
 
-/* Modal de creación de cuenta */
+/* Modales */
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(10, 14, 12, 0.58);
-  backdrop-filter: blur(4px);
+  background: rgba(7, 10, 13, 0.64);
+  backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
   padding: 20px;
@@ -259,18 +461,46 @@
   box-shadow: var(--shadow);
   display: grid;
   gap: 20px;
+  animation: modalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .modal-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+
+.modal-title-group {
+  display: grid;
+  gap: 8px;
 }
 
 .modal-header h2 {
   margin: 0;
   font-size: 1.35rem;
+}
+
+.modal-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.step-pill {
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  background: var(--surface-elevated);
+}
+
+.step-pill.is-active {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
 }
 
 .modal-close {
@@ -283,6 +513,12 @@
   display: grid;
   place-items: center;
   cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.modal-close:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .modal-grid {
@@ -324,6 +560,7 @@
   color: var(--text);
   font: inherit;
   font-size: 0.95rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .field input:focus {
@@ -385,6 +622,11 @@
   border-radius: 10px;
   border: 2px solid transparent;
   cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.18s ease;
+}
+
+.color-option:hover {
+  transform: translateY(-1px);
 }
 
 .color-option.is-selected {
@@ -395,14 +637,17 @@
 .modal-preview-stage {
   display: grid;
   place-items: center;
-  padding: 12px 0;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
 }
 
 .modal-actions {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  padding-top: 8px;
+  padding-top: 12px;
   border-top: 1px solid var(--border);
 }
 
@@ -414,6 +659,11 @@
   font-size: 0.94rem;
   font-weight: 550;
   cursor: pointer;
+  transition: transform 0.14s ease, filter 0.18s ease, border-color 0.18s ease;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 .btn-primary {
@@ -443,59 +693,6 @@
   color: #ff7b8a;
 }
 
-.account-row-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.account-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.icon-action-btn {
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 550;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-.icon-action-btn:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.icon-action-btn.is-danger {
-  color: #c93b4b;
-  border-color: rgba(201, 59, 75, 0.28);
-}
-
-:root[data-theme="dark"] .icon-action-btn.is-danger {
-  color: #ff7b8a;
-}
-
-.icon-action-btn.is-danger:hover {
-  background: rgba(201, 59, 75, 0.14);
-  border-color: rgba(201, 59, 75, 0.5);
-}
-
-.balance-meta-date {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
 .confirm-modal-panel {
   width: 100%;
   max-width: 440px;
@@ -506,6 +703,7 @@
   box-shadow: var(--shadow);
   display: grid;
   gap: 16px;
+  animation: modalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .confirm-header {
@@ -579,38 +777,20 @@
   cursor: not-allowed;
 }
 
-.account-card {
-  cursor: pointer;
-}
+@media (prefers-reduced-motion: reduce) {
+  .account-row,
+  .modal-panel,
+  .confirm-modal-panel {
+    animation: none;
+  }
 
-.month-result-row {
-  margin-top: 2px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 0.88rem;
-}
-
-.month-result-row span {
-  color: var(--text-muted);
-  font-weight: 550;
-}
-
-.month-result-row strong {
-  font-variant-numeric: tabular-nums;
-}
-
-.month-result-row.is-gain strong {
-  color: #2f9e6f;
-}
-
-.month-result-row.is-loss strong {
-  color: #d14d5c;
-}
-
-.month-result-row.is-neutral strong {
-  color: var(--text);
+  .account-row,
+  .account-card,
+  .account-card::after,
+  .bar-fill,
+  .icon-action-btn,
+  .add-account-btn,
+  .btn {
+    transition: none;
+  }
 }

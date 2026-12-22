@@ -44,11 +44,17 @@
       </main>
     </div>
 
-    <!-- Modal para crear cuenta -->
+    <!-- Modal para crear / editar cuenta -->
     <div id="accountModal" class="modal-backdrop" hidden>
       <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-header">
-          <h2 id="modalTitle">Nueva cuenta</h2>
+          <div class="modal-title-group">
+            <h2 id="modalTitle">Nueva cuenta</h2>
+            <div class="modal-steps" aria-label="Pasos de configuración">
+              <span id="stepIndicator1" class="step-pill is-active">1. Personalización</span>
+              <span id="stepIndicator2" class="step-pill">2. Saldo inicial</span>
+            </div>
+          </div>
           <button id="closeModalBtn" class="modal-close" type="button" aria-label="Cerrar">
             <svg class="icon-line" viewBox="0 0 24 24">
               <path d="M18 6 6 18M6 6l12 12" />
@@ -93,6 +99,7 @@
                 <div id="previewBankLogoBox" class="bank-logo-box">
                   <span class="bank-logo-fallback">BANCO</span>
                 </div>
+                <span class="card-chip" aria-hidden="true"></span>
               </div>
               <div class="account-card-bottom">
                 <span class="account-card-label">Cuenta</span>

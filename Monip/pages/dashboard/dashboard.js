@@ -24,6 +24,8 @@ const addAccountLabel = document.getElementById("addAccountLabel");
 const accountModal = document.getElementById("accountModal");
 const modalTitle = document.getElementById("modalTitle");
 const closeModalBtn = document.getElementById("closeModalBtn");
+const stepIndicator1 = document.getElementById("stepIndicator1");
+const stepIndicator2 = document.getElementById("stepIndicator2");
 const modalStep1 = document.getElementById("modalStep1");
 const modalStep2 = document.getElementById("modalStep2");
 const modalBackBtn = document.getElementById("modalBackBtn");
@@ -189,6 +191,8 @@ function setModalStep(step) {
 
   modalStep1.hidden = !isStep1;
   modalStep2.hidden = isStep1;
+  stepIndicator1?.classList.toggle("is-active", isStep1);
+  stepIndicator2?.classList.toggle("is-active", !isStep1);
   modalBackBtn.hidden = isStep1;
   modalNextBtn.hidden = !isStep1;
   modalCreateBtn.hidden = isStep1 || isEdit;
@@ -311,7 +315,7 @@ function renderAccounts(accountsObj) {
   addAccountLabel.textContent = "Añadir nueva cuenta";
 
   accountsContainer.innerHTML = entries
-    .map(([id, acc]) => {
+    .map(([id, acc], index) => {
       const p = acc.personalizacion || {};
       const color = getCardColor(p.colorId);
       const saldoFecha = acc.saldoInicial?.fecha;
@@ -330,13 +334,14 @@ function renderAccounts(accountsObj) {
       const netFormatted = `${net > 0 ? "+" : ""}${formatCurrency(net)}`;
 
       return `
-        <article class="account-row" data-account-id="${id}">
+        <article class="account-row" data-account-id="${id}" style="--stagger:${index};">
           <div
             class="account-card ${color.contrast === "dark" ? "is-dark-ink" : ""}"
             style="--card-bg:${color.bg}; --card-accent:${color.accent};"
           >
             <div class="account-card-top">
               <div class="bank-logo-box" data-logo-box></div>
+              <span class="card-chip" aria-hidden="true"></span>
             </div>
             <div class="account-card-bottom">
               <span class="account-card-label">Cuenta</span>
@@ -517,7 +522,6 @@ modalSaveBtn.addEventListener("click", async () => {
       colorId: draft.colorId,
     });
 
-    // Solo actualiza la cantidad; conserva saldoInicial/fecha intacta
     await update(ref(db, `${baseRef}/saldoInicial`), {
       cantidad: amount,
     });
