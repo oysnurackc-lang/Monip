@@ -41,10 +41,6 @@ const weekdayPeakReadout = document.getElementById("weekdayPeakReadout");
 const weekdayChart = document.getElementById("weekdayChart");
 const chartTooltip = document.getElementById("chartTooltip");
 
-const generateAiBtn = document.getElementById("generateAiBtn");
-const aiStatus = document.getElementById("aiStatus");
-const aiOutput = document.getElementById("aiOutput");
-
 let currentUser = null;
 let accountsMap = {};
 let movementsMap = {};
@@ -53,7 +49,6 @@ let periodMonths = 6; // 3 | 6 | 12 | "all"
 let flowMode = "grouped"; // "grouped" | "net"
 let selectedBalanceIndex = -1;
 let selectedCategory = null;
-let latestContext = null;
 
 function formatCurrency(val) {
   return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(Number(val) || 0);
@@ -152,13 +147,6 @@ function buildPeriodSeries(accountId, account) {
   const categoryTotals = new Map();
   const weekdayTotals = new Array(7).fill(0);
 
-  let periodMovCount = 0;
-  let expenseMovCount = 0;
-  let expenseSum = 0;
-  let transferInSum = 0;
-  let transferOutSum = 0;
-  const periodMovs = [];
-
   for (const m of movs) {
     const d = new Date(m.date);
     if (Number.isNaN(d.getTime())) continue;
@@ -174,22 +162,10 @@ function buildPeriodSeries(accountId, account) {
       b.count += 1;
     }
 
-    if (d >= minDate) {
-      periodMovCount += 1;
-      periodMovs.push({ ...m, parsedDate: d, amountNum: amt });
-
-      if (m.type === "transfer_in") transferInSum += amt;
-      if (m.type === "transfer_out") transferOutSum += amt;
-
-      if (isOut) {
-        const cat = (m.category || "Sin categoría").trim();
-        categoryTotals.set(cat, (categoryTotals.get(cat) || 0) + amt);
-        weekdayTotals[d.getDay()] += amt;
-        if (m.type === "expense") {
-          expenseMovCount += 1;
-          expenseSum += amt;
-        }
-      }
+    if (d >= minDate && isOut) {
+      const cat = (m.category || "Sin categoría").trim();
+      categoryTotals.set(cat, (categoryTotals.get(cat) || 0) + amt);
+      weekdayTotals[d.getDay()] += amt;
     }
   }
 
@@ -216,12 +192,7 @@ function buildPeriodSeries(accountId, account) {
     .sort((a, b) => b.amount - a.amount);
 
   return {
-    accountId,
-    account,
     accountName: account.personalizacion?.nombreCuenta || "Cuenta",
-    bank: account.personalizacion?.banco || "",
-    initialBalance: Number(account.saldoInicial?.cantidad) || 0,
-    anchorDay: tl.anchorDay,
     periodLabel: periodMonths === "all" ? "Todo el historial" : `Últimos ${periodMonths} meses`,
     currentBalance: tl.currentBalance,
     totalIncome,
@@ -229,16 +200,7 @@ function buildPeriodSeries(accountId, account) {
     savingsRate,
     buckets,
     categories,
-    periodMovCount,
-    expenseMovCount,
-    avgExpenseTicket: expenseMovCount > 0 ? expenseSum / expenseMovCount : 0,
-    transferInSum,
-    transferOutSum,
     weekdayTotals,
-    largestExpense:
-      periodMovs
-        .filter((m) => m.type === "expense" || m.type === "transfer_out")
-        .sort((a, b) => b.amountNum - a.amountNum)[0] || null,
   };
 }
 
@@ -519,7 +481,6 @@ function renderCategoriesAndDonut(categories, totalExpense) {
 }
 
 function renderWeekdayChart(weekdayTotals) {
-  // Reordenar de Lunes (1) a Domingo (0)
   const ordered = [1, 2, 3, 4, 5, 6, 0].map((dayIdx, i) => ({
     dayIdx,
     label: WEEKDAY_LABELS[i],
@@ -620,7 +581,6 @@ function renderAnalytics() {
   if (!acc) return;
 
   const ctx = buildPeriodSeries(selectedAccountId, acc);
-  latestContext = ctx;
 
   selectedAccountMeta.textContent = `${ctx.accountName} · ${ctx.periodLabel}`;
   kpiBalance.textContent = formatCurrency(ctx.currentBalance);
@@ -632,116 +592,6 @@ function renderAnalytics() {
   renderCashflowBarsChart(ctx.buckets);
   renderCategoriesAndDonut(ctx.categories, ctx.totalExpense);
   renderWeekdayChart(ctx.weekdayTotals);
-}
-
-function buildElaborateLocalAnalysis(ctx) {
-  const net = ctx.totalIncome - ctx.totalExpense;
-  const monthCount = Math.max(ctx.buckets.length, 1);
-  const avgIncome = ctx.totalIncome / monthCount;
-  const avgExpense = ctx.totalExpense / monthCount;
-
-  const sortedByNet = [...ctx.buckets].sort((a, b) => b.net - a.net);
-  const bestMonth = sortedByNet[0];
-  const worstMonth = sortedByNet[sortedByNet.length - 1];
-
-  const surplusMonths = ctx.buckets.filter((b) => b.net > 0).length;
-  const deficitMonths = ctx.buckets.filter((b) => b.net < 0).length;
-
-  let peakDayIdx = 0;
-  for (let i = 1; i < ctx.weekdayTotals.length; i++) {
-    if (ctx.weekdayTotals[i] > ctx.weekdayTotals[peakDayIdx]) peakDayIdx = i;
-  }
-
-  const top3 = ctx.categories.slice(0, 3);
-  const top3Sum = top3.reduce((s, c) => s + c.amount, 0);
-  const top3Share = ctx.totalExpense > 0 ? Math.round((top3Sum / ctx.totalExpense) * 100) : 0;
-  const topCat = ctx.categories[0];
-
-  const cashflowItems = [
-    `Balance del periodo (${ctx.periodLabel.toLowerCase()}): <strong>${net >= 0 ? "+" : ""}${formatCurrency(net)}</strong> (${formatCurrency(ctx.totalIncome)} entradas frente a ${formatCurrency(ctx.totalExpense)} salidas).`,
-    `Promedio mensual: <strong>${formatCurrency(avgIncome)}</strong> de ingresos y <strong>${formatCurrency(avgExpense)}</strong> de gastos.`,
-    `Consistencia: <strong>${surplusMonths}</strong> meses con superávit y <strong>${deficitMonths}</strong> con déficit.`,
-  ];
-  if (bestMonth && worstMonth && ctx.buckets.length > 1) {
-    cashflowItems.push(
-      `Mejor mes: <strong>${bestMonth.fullLabel}</strong> (${bestMonth.net >= 0 ? "+" : ""}${formatCurrency(bestMonth.net)}). Peor mes: <strong>${worstMonth.fullLabel}</strong> (${worstMonth.net >= 0 ? "+" : ""}${formatCurrency(worstMonth.net)}).`
-    );
-  }
-
-  const categoryItems = ctx.categories.length
-    ? [
-        `Las 3 categorías principales suman <strong>${formatCurrency(top3Sum)}</strong> (${top3Share}% del gasto total del periodo).`,
-        `Detalle top: ${top3.map((c) => `<strong>${escapeHtml(c.category)}</strong> (${formatCurrency(c.amount)})`).join(", ")}.`,
-        ctx.largestExpense
-          ? `Mayor salida individual: <strong>${formatCurrency(ctx.largestExpense.amountNum)}</strong> en <em>${escapeHtml(ctx.largestExpense.category || "Movimiento")}</em>.`
-          : "Sin salidas destacadas registradas.",
-      ]
-    : ["No se registraron gastos ni transferencias salientes en el periodo seleccionado."];
-
-  const activityItems = [
-    `Volumen: <strong>${ctx.periodMovCount}</strong> movimientos registrados; ticket medio de gasto en <strong>${formatCurrency(ctx.avgExpenseTicket)}</strong>.`,
-    `Transferencias: <strong>+${formatCurrency(ctx.transferInSum)}</strong> recibidas y <strong>-${formatCurrency(ctx.transferOutSum)}</strong> enviadas.`,
-    ctx.totalExpense > 0
-      ? `Día de la semana con mayor carga de salidas: <strong>${WEEKDAY_FULL[peakDayIdx]}</strong> (${formatCurrency(ctx.weekdayTotals[peakDayIdx])}).`
-      : "Sin patrón semanal de gasto que destacar.",
-  ];
-
-  const recommendations = [];
-  if (net < 0) {
-    recommendations.push(
-      `Déficit de ${formatCurrency(Math.abs(net))}: recorta al menos un 10%–15% en las partidas discrecionales antes de recurrir al colchón.`
-    );
-  } else if (ctx.savingsRate >= 25) {
-    recommendations.push(
-      `Tasa de ahorro sólida (${ctx.savingsRate}%): programa una transferencia automática periódica hacia una cuenta de reserva o fondo familiar.`
-    );
-  } else {
-    recommendations.push(
-      `Tasa de ahorro moderada (${ctx.savingsRate}%): fija un límite mensual explícito para elevarla al 20%–25%.`
-    );
-  }
-
-  if (topCat && ctx.totalExpense > 0 && topCat.amount / ctx.totalExpense >= 0.4) {
-    recommendations.push(
-      `Alta dependencia de "${topCat.category}" (${Math.round((topCat.amount / ctx.totalExpense) * 100)}%): revisa si hay suscripciones, cuotas o compras evitables.`
-    );
-  }
-
-  if (deficitMonths >= 2 && ctx.buckets.length >= 3) {
-    recommendations.push(
-      `Se repiten meses en negativo (${deficitMonths}): separa gastos fijos esenciales de variables en el calendario para anticipar picos.`
-    );
-  }
-
-  if (!recommendations.length) {
-    recommendations.push("Mantén el ritmo actual y revisa el desglose mensual al cierre de cada mes.");
-  }
-
-  const healthTone = net >= 0 && ctx.savingsRate >= 15 ? "is-good" : net < 0 ? "is-warn" : "";
-
-  return [
-    { title: "Flujo de caja y tendencia", badge: `${ctx.savingsRate}% ahorro`, tone: healthTone, items: cashflowItems },
-    { title: "Estructura de categorías", badge: `${ctx.categories.length} cat.`, tone: "", items: categoryItems },
-    { title: "Operativa y transferencias", badge: `${ctx.periodMovCount} mov.`, tone: "", items: activityItems },
-    { title: "Plan de acción sugerido", badge: "Prioridades", tone: "", items: recommendations },
-  ];
-}
-
-function renderReport(sections) {
-  aiStatus.innerHTML = `Informe local generado para <strong>${escapeHtml(latestContext.accountName)}</strong> (${escapeHtml(latestContext.periodLabel)}).`;
-  aiOutput.innerHTML = sections
-    .map(
-      (s, idx) => `
-        <section class="ai-section" style="--stagger:${idx};">
-          <div class="ai-section-head">
-            <h3>${escapeHtml(s.title)}</h3>
-            <span class="ai-badge ${s.tone || ""}">${escapeHtml(s.badge)}</span>
-          </div>
-          <ul>${s.items.map((item) => `<li>${item}</li>`).join("")}</ul>
-        </section>
-      `
-    )
-    .join("");
 }
 
 document.querySelectorAll("[data-period]").forEach((btn) => {
@@ -759,19 +609,18 @@ document.querySelectorAll("[data-flow-mode]").forEach((btn) => {
   btn.addEventListener("click", () => {
     flowMode = btn.dataset.flowMode;
     document.querySelectorAll("[data-flow-mode]").forEach((b) => b.classList.toggle("is-active", b === btn));
-    if (latestContext) renderCashflowBarsChart(latestContext.buckets);
+    const acc = accountsMap[selectedAccountId];
+    if (acc) renderCashflowBarsChart(buildPeriodSeries(selectedAccountId, acc).buckets);
   });
 });
 
 clearCategorySelectionBtn?.addEventListener("click", () => {
   selectedCategory = null;
-  if (latestContext) renderCategoriesAndDonut(latestContext.categories, latestContext.totalExpense);
-});
-
-generateAiBtn.addEventListener("click", () => {
-  if (!latestContext) return;
-  const sections = buildElaborateLocalAnalysis(latestContext);
-  renderReport(sections);
+  const acc = accountsMap[selectedAccountId];
+  if (acc) {
+    const ctx = buildPeriodSeries(selectedAccountId, acc);
+    renderCategoriesAndDonut(ctx.categories, ctx.totalExpense);
+  }
 });
 
 async function loadData() {
