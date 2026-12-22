@@ -3,14 +3,15 @@
   align-items: center;
   gap: 10px;
   overflow-x: auto;
-  padding-bottom: 6px;
+  padding: 4px 2px 10px;
+  scrollbar-width: thin;
 }
 
 .mini-account-pill {
   flex: 0 0 auto;
-  min-width: 176px;
-  padding: 10px 14px;
-  border-radius: 14px;
+  min-width: 184px;
+  padding: 11px 14px;
+  border-radius: 15px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -18,25 +19,33 @@
   text-align: left;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   cursor: pointer;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .mini-account-pill:hover {
-  border-color: var(--accent);
+  transform: translateY(-2px);
+  border-color: var(--border-strong, var(--accent));
+  background: var(--surface-elevated);
 }
 
 .mini-account-pill.is-active {
   border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface));
   box-shadow: var(--focus-ring);
 }
 
 .mini-swatch {
   width: 14px;
-  height: 26px;
-  border-radius: 5px;
+  height: 28px;
+  border-radius: 6px;
   flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 
 .mini-meta {
@@ -47,7 +56,8 @@
 
 .mini-name {
   font-size: 0.88rem;
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -60,13 +70,37 @@
 }
 
 .calendar-panel {
+  position: relative;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: clamp(20px, 3vw, 28px);
+  border-radius: calc(var(--radius-lg) + 4px);
+  padding: clamp(20px, 3vw, 30px);
   box-shadow: var(--shadow);
   display: grid;
   gap: 22px;
+}
+
+.calendar-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 65%, transparent),
+    transparent
+  );
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .calendar-panel {
+  background:
+    radial-gradient(640px 220px at 18% 0%, rgba(56, 196, 151, 0.08), transparent 68%),
+    var(--surface);
+  box-shadow: var(--shadow), var(--surface-glow, 0 0 0 0 transparent);
 }
 
 .year-toolbar {
@@ -74,13 +108,15 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
 }
 
 .year-nav {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .year-btn,
@@ -93,33 +129,67 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  transition:
+    transform 0.14s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
 }
 
 .year-btn {
   width: 40px;
-  font-size: 1.1rem;
+  font-size: 1.15rem;
+  display: grid;
+  place-items: center;
 }
 
 .back-months-btn {
   padding: 0 14px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .year-btn:hover,
 .back-months-btn:hover {
+  transform: translateY(-1px);
   border-color: var(--accent);
   background: var(--accent-soft);
 }
 
-.year-title {
-  margin: 0;
-  font-size: 1.5rem;
-  letter-spacing: -0.02em;
-  min-width: 84px;
-  text-align: center;
+.year-btn:active,
+.back-months-btn:active {
+  transform: scale(0.97);
 }
 
+.year-btn:focus-visible,
+.back-months-btn:focus-visible,
+.month-tile:focus-visible,
+.day-cell:focus-visible,
+.mini-account-pill:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.year-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.58rem);
+  letter-spacing: -0.025em;
+  min-width: 112px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.anchor-note {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+
+/* Vista anual */
 .months-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -144,8 +214,21 @@
   }
 }
 
+@keyframes tileEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .month-tile {
-  padding: 16px;
+  position: relative;
+  overflow: hidden;
+  padding: 17px 16px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface-elevated);
@@ -153,19 +236,50 @@
   font: inherit;
   text-align: left;
   display: grid;
-  gap: 10px;
+  gap: 12px;
   cursor: pointer;
-  transition: border-color 0.18s ease, transform 0.12s ease, background-color 0.18s ease;
+  animation: tileEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--stagger, 0) * 24ms);
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease;
 }
 
+.month-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--tile-accent, transparent);
+  opacity: 0.78;
+  transition: opacity 0.2s ease;
+}
+
+.month-tile.is-positive { --tile-accent: #2f9e6f; }
+.month-tile.is-negative { --tile-accent: #d14d5c; }
+.month-tile.is-neutral { --tile-accent: color-mix(in srgb, var(--text-muted) 45%, transparent); }
+
 .month-tile:hover {
-  border-color: var(--accent);
-  transform: translateY(-1px);
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
+  box-shadow: 0 12px 24px -16px rgba(0, 0, 0, 0.45);
+}
+
+.month-tile:hover::before {
+  opacity: 1;
 }
 
 .month-tile.is-selected {
   border-color: var(--accent);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent-soft) 78%, var(--surface-elevated));
+}
+
+.month-tile.is-empty-month:not(.is-selected) {
+  opacity: 0.68;
+  background: color-mix(in srgb, var(--surface-elevated) 65%, transparent);
 }
 
 .month-tile-header {
@@ -178,6 +292,7 @@
 .month-name {
   font-size: 1rem;
   font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .month-badge {
@@ -193,7 +308,7 @@
 
 .month-lines {
   display: grid;
-  gap: 4px;
+  gap: 5px;
   font-size: 0.84rem;
   font-variant-numeric: tabular-nums;
 }
@@ -207,12 +322,14 @@
 
 .line-row strong.is-income { color: #2f9e6f; }
 .line-row strong.is-expense { color: #d14d5c; }
+.line-row strong.is-empty { color: var(--text-muted); font-weight: 500; }
 .line-row strong { color: var(--text); }
 
 /* Vista mensual (días) */
 .month-detail-section {
   display: grid;
   gap: 16px;
+  animation: tileEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .month-detail-header {
@@ -225,7 +342,8 @@
 
 .month-detail-header h2 {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.22rem;
+  letter-spacing: -0.015em;
 }
 
 .month-summary-pills {
@@ -248,11 +366,11 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
   text-align: center;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.76rem;
+  font-weight: 650;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
 }
 
 .days-grid {
@@ -269,8 +387,9 @@
 }
 
 .day-cell {
-  min-height: 92px;
-  padding: 10px;
+  position: relative;
+  min-height: 94px;
+  padding: 10px 11px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface-elevated);
@@ -282,24 +401,39 @@
   justify-content: space-between;
   gap: 6px;
   cursor: pointer;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  animation: tileEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--stagger, 0) * 10ms);
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .day-cell:hover:not(:disabled) {
+  transform: translateY(-2px);
   border-color: var(--accent);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent-soft) 65%, var(--surface-elevated));
 }
 
 .day-cell.is-empty {
   background: transparent;
   border-style: dashed;
-  opacity: 0.45;
+  opacity: 0.38;
   cursor: default;
+  animation: none;
+}
+
+.day-cell.has-activity {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
 }
 
 .day-cell.is-today {
   border-color: var(--accent);
   box-shadow: var(--focus-ring);
+}
+
+.day-cell.is-today .day-top > span:first-child {
+  color: var(--accent);
 }
 
 .day-top {
@@ -311,8 +445,12 @@
 }
 
 .day-count {
-  font-size: 0.72rem;
-  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .day-metrics {
@@ -326,9 +464,26 @@
 .day-exp { color: #d14d5c; font-weight: 600; }
 
 .empty-accounts-box {
-  padding: 28px;
+  padding: 32px;
   text-align: center;
   border: 1px dashed var(--border);
   border-radius: var(--radius-lg);
   color: var(--text-muted);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .month-tile,
+  .day-cell,
+  .month-detail-section {
+    animation: none;
+  }
+
+  .mini-account-pill,
+  .year-btn,
+  .back-months-btn,
+  .month-tile,
+  .day-cell {
+    transition: none;
+  }
 }

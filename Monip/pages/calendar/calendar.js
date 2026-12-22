@@ -7,6 +7,8 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-dat
 
 mountAppShell("calendar");
 
+const EMPTY_DASH = "—";
+
 const accountSwitcher = document.getElementById("accountSwitcher");
 const calendarPanel = document.getElementById("calendarPanel");
 const emptyAccountsBox = document.getElementById("emptyAccountsBox");
@@ -49,7 +51,7 @@ function getAccountMonthStats(accountId, year, month) {
   let count = 0;
 
   for (const m of Object.values(movementsMap)) {
-    if (m.accountId !== accountId || !m.date) continue;
+    if (!m || m.accountId !== accountId || !m.date) continue;
     const d = new Date(m.date);
     if (Number.isNaN(d.getTime())) continue;
     if (d.getFullYear() !== year || d.getMonth() !== month) continue;
@@ -69,7 +71,7 @@ function getAccountDayStats(accountId, dayKey) {
   let count = 0;
 
   for (const m of Object.values(movementsMap)) {
-    if (m.accountId !== accountId || !m.date) continue;
+    if (!m || m.accountId !== accountId || !m.date) continue;
     if (toDayKey(m.date) !== dayKey) continue;
 
     const amt = Number(m.amount) || 0;
@@ -122,40 +124,80 @@ function renderAccountSwitcher() {
   });
 }
 
+function syncToolbarLabels() {
+  const isMonthView = calendarView === "month";
+  const prevLabel = isMonthView ? "Mes anterior" : "Año anterior";
+  const nextLabel = isMonthView ? "Mes siguiente" : "Año siguiente";
+
+  prevYearBtn.setAttribute("aria-label", prevLabel);
+  prevYearBtn.setAttribute("title", prevLabel);
+  nextYearBtn.setAttribute("aria-label", nextLabel);
+  nextYearBtn.setAttribute("title", nextLabel);
+
+  yearTitle.textContent = isMonthView
+    ? `${getMonthNameEs(selectedYear, selectedMonth)} ${selectedYear}`
+    : String(selectedYear);
+}
+
+function stepPeriod(delta) {
+  if (calendarView === "month") {
+    const shifted = new Date(selectedYear, selectedMonth + delta, 1);
+    selectedYear = shifted.getFullYear();
+    selectedMonth = shifted.getMonth();
+  } else {
+    selectedYear += delta;
+  }
+  renderAll();
+}
+
 function renderYearMonths() {
   const acc = accountsMap[selectedAccountId];
   if (!acc) return;
 
-  yearTitle.textContent = String(selectedYear);
   selectedAccountLabel.textContent = `Cuenta: ${acc.personalizacion?.nombreCuenta || "Cuenta"}`;
 
   const tiles = [];
   for (let month = 0; month < 12; month++) {
     const stats = getAccountMonthStats(selectedAccountId, selectedYear, month);
     const isSelected = month === selectedMonth;
+    const hasMovements = stats.count > 0;
+
+    const toneClass = !hasMovements
+      ? "is-neutral"
+      : stats.net > 0
+        ? "is-positive"
+        : stats.net < 0
+          ? "is-negative"
+          : "is-neutral";
+
+    const incomeText = hasMovements ? `+${formatCurrency(stats.income)}` : EMPTY_DASH;
+    const expenseText = hasMovements ? `-${formatCurrency(stats.expense)}` : EMPTY_DASH;
+    const netText = hasMovements ? formatCurrency(stats.net) : EMPTY_DASH;
+    const badgeText = hasMovements ? `${stats.count} mov.` : "Sin mov.";
 
     tiles.push(`
       <button
         type="button"
-        class="month-tile ${isSelected ? "is-selected" : ""}"
+        class="month-tile ${toneClass} ${isSelected ? "is-selected" : ""} ${!hasMovements ? "is-empty-month" : ""}"
+        style="--stagger:${month};"
         data-month="${month}"
       >
         <div class="month-tile-header">
           <span class="month-name">${getMonthNameEs(selectedYear, month)}</span>
-          <span class="month-badge">${stats.count} mov.</span>
+          <span class="month-badge">${badgeText}</span>
         </div>
         <div class="month-lines">
           <div class="line-row">
             <span>Ingresos</span>
-            <strong class="is-income">+${formatCurrency(stats.income)}</strong>
+            <strong class="${hasMovements ? "is-income" : "is-empty"}">${incomeText}</strong>
           </div>
           <div class="line-row">
             <span>Gastos</span>
-            <strong class="is-expense">-${formatCurrency(stats.expense)}</strong>
+            <strong class="${hasMovements ? "is-expense" : "is-empty"}">${expenseText}</strong>
           </div>
           <div class="line-row">
             <span>Neto</span>
-            <strong>${formatCurrency(stats.net)}</strong>
+            <strong class="${!hasMovements ? "is-empty" : ""}">${netText}</strong>
           </div>
         </div>
       </button>
@@ -169,6 +211,7 @@ function renderYearMonths() {
       selectedMonth = Number(btn.dataset.month);
       calendarView = "month";
       renderViewVisibility();
+      syncToolbarLabels();
       renderMonthDays();
     });
   });
@@ -180,13 +223,19 @@ function renderMonthDays() {
     return;
   }
 
+  const acc = accountsMap[selectedAccountId];
+  if (acc) {
+    selectedAccountLabel.textContent = `Cuenta: ${acc.personalizacion?.nombreCuenta || "Cuenta"}`;
+  }
+
   const monthStats = getAccountMonthStats(selectedAccountId, selectedYear, selectedMonth);
+  const hasMovements = monthStats.count > 0;
   monthDetailTitle.textContent = `${getMonthNameEs(selectedYear, selectedMonth)} ${selectedYear}`;
 
   monthSummaryPills.innerHTML = `
-    <span class="summary-pill">Ingresos: <strong>+${formatCurrency(monthStats.income)}</strong></span>
-    <span class="summary-pill">Gastos: <strong>-${formatCurrency(monthStats.expense)}</strong></span>
-    <span class="summary-pill">Balance: <strong>${formatCurrency(monthStats.net)}</strong></span>
+    <span class="summary-pill">Ingresos: <strong>${hasMovements ? `+${formatCurrency(monthStats.income)}` : EMPTY_DASH}</strong></span>
+    <span class="summary-pill">Gastos: <strong>${hasMovements ? `-${formatCurrency(monthStats.expense)}` : EMPTY_DASH}</strong></span>
+    <span class="summary-pill">Balance: <strong>${hasMovements ? formatCurrency(monthStats.net) : EMPTY_DASH}</strong></span>
   `;
 
   const firstDay = new Date(selectedYear, selectedMonth, 1);
@@ -204,12 +253,14 @@ function renderMonthDays() {
     const dd = String(day).padStart(2, "0");
     const dayKey = `${selectedYear}-${mm}-${dd}`;
     const stats = getAccountDayStats(selectedAccountId, dayKey);
+    const hasActivity = stats.count > 0;
     const isToday = dayKey === todayKey;
 
     cells.push(`
       <button
         type="button"
-        class="day-cell ${isToday ? "is-today" : ""}"
+        class="day-cell ${hasActivity ? "has-activity" : ""} ${isToday ? "is-today" : ""}"
+        style="--stagger:${day};"
         data-day-key="${dayKey}"
       >
         <div class="day-top">
@@ -245,6 +296,7 @@ function renderAll() {
   renderAccountSwitcher();
   if (!selectedAccountId) return;
   renderViewVisibility();
+  syncToolbarLabels();
   if (calendarView === "year") {
     renderYearMonths();
   } else {
@@ -257,15 +309,8 @@ backToMonthsBtn.addEventListener("click", () => {
   renderAll();
 });
 
-prevYearBtn.addEventListener("click", () => {
-  selectedYear -= 1;
-  renderAll();
-});
-
-nextYearBtn.addEventListener("click", () => {
-  selectedYear += 1;
-  renderAll();
-});
+prevYearBtn.addEventListener("click", () => stepPeriod(-1));
+nextYearBtn.addEventListener("click", () => stepPeriod(1));
 
 async function loadData() {
   if (!currentUser) return;
