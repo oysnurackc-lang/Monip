@@ -14,6 +14,7 @@ mountAppShell("dashboard");
 
 const BANK_LOGO_BASE_URL =
   "https://raw.githubusercontent.com/oysnurackc-lang/bancos/refs/heads/main/";
+const TRANSITION_STORAGE_KEY = "finanzas_card_transition";
 
 const params = new URLSearchParams(window.location.search);
 let currentAccountId = params.get("id") || "";
@@ -182,6 +183,28 @@ function renderBankLogo(box, bankName, logoFile) {
   }
 }
 
+function hydrateCardFromTransitionSnapshot() {
+  try {
+    const raw = sessionStorage.getItem(TRANSITION_STORAGE_KEY);
+    if (!raw) return;
+    const snap = JSON.parse(raw);
+    sessionStorage.removeItem(TRANSITION_STORAGE_KEY);
+
+    if (!snap || !snap.bg) return;
+    if (currentAccountId && snap.id && snap.id !== currentAccountId) return;
+
+    heroCard?.style.setProperty("--card-bg", snap.bg);
+    heroCard?.style.setProperty("--card-accent", snap.accent || "#a8e6cf");
+    heroCard?.classList.toggle("is-dark-ink", snap.contrast === "dark");
+    renderBankLogo(heroBankLogoBox, snap.banco || "", snap.bancoLogo || "");
+    if (heroAccountName && snap.nombreCuenta) {
+      heroAccountName.textContent = snap.nombreCuenta;
+    }
+  } catch {
+    // Ignorar errores de parseo o almacenamiento
+  }
+}
+
 function renderSwitcher() {
   if (!accountSwitcher) return;
   const entries = Object.entries(accountsMap);
@@ -214,7 +237,7 @@ function renderCategoriesOnly() {
     ? categories
         .map(
           (c, idx) => `
-            <div class="category-row" data-cat-index="${idx}">
+            <div class="category-row" data-cat-index="${idx}" style="--stagger:${idx};">
               <strong>${c.category}</strong>
               <div class="category-amounts">${renderCategoryAmounts(c)}</div>
             </div>
@@ -249,7 +272,7 @@ function renderAccountDetail() {
 
   if (heroBalance) heroBalance.textContent = formatCurrency(tl.currentBalance);
   if (heroAnchorNote) {
-    heroAnchorNote.textContent = ``;
+    heroAnchorNote.textContent = "";
   }
 
   const maxBar = Math.max(currentMonth.income, currentMonth.expense, 1);
@@ -261,8 +284,8 @@ function renderAccountDetail() {
   if (monthsList) {
     monthsList.innerHTML = (tl.months || [])
       .map(
-        (m) => `
-          <article class="month-card" data-month-key="${m.key}">
+        (m, idx) => `
+          <article class="month-card" data-month-key="${m.key}" style="--stagger:${idx};">
             <div class="month-card-top">
               <span>${m.label}</span>
               <span>${m.isCurrent ? "Actual" : "Cerrado"}</span>
@@ -478,6 +501,8 @@ saveTrBtn?.addEventListener("click", async () => {
 [closeTrModalBtn, cancelTrBtn].forEach((b) =>
   b?.addEventListener("click", () => (transferModal.hidden = true))
 );
+
+hydrateCardFromTransitionSnapshot();
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
