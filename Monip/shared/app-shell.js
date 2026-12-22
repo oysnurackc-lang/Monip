@@ -20,6 +20,12 @@ const NAV_ITEMS = [
     icon: `<path d="M4 19V5" /><path d="M4 19h16" /><path d="m8 14 3.5-3.5 2.5 2.5L19 8" />`,
   },
   {
+    id: "insights",
+    label: "IA & Predicción",
+    href: "../insights/index.html",
+    icon: `<path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3Z" /><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" />`,
+  },
+  {
     id: "profile",
     label: "Perfil",
     href: "../profile/index.html",
