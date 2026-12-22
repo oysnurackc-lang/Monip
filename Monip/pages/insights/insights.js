@@ -97,6 +97,17 @@ function esc(s) {
     .replaceAll('"', "&quot;");
 }
 
+function parseMonthKey(key) {
+  const [y, m] = String(key).split("-").map(Number);
+  return { year: y || 1970, monthIndex: Math.max(0, (m || 1) - 1) };
+}
+
+function monthDiff(startKey, endKey) {
+  const a = parseMonthKey(startKey);
+  const b = parseMonthKey(endKey);
+  return (b.year - a.year) * 12 + (b.monthIndex - a.monthIndex);
+}
+
 function showTip(e, title, rows) {
   if (!chartTooltip) return;
   chartTooltip.innerHTML = `<div class="tooltip-title">${esc(title)}</div>${rows
@@ -175,7 +186,12 @@ function getAccountMovementsHistory(accountId) {
   const sortedKeys = [...monthKeys].sort();
   const accountName = accountsMap[accountId]?.personalizacion?.nombreCuenta || "Cuenta";
 
-  return { accountName, distinctMonths: sortedKeys.length, sortedKeys };
+  return {
+    accountName,
+    distinctMonths: sortedKeys.length,
+    sortedKeys,
+    firstMonthKey: sortedKeys[0] || null,
+  };
 }
 
 function renderLockState(history) {
@@ -199,8 +215,8 @@ function renderLockState(history) {
   lockMonthsChips.innerHTML = history.sortedKeys.length
     ? history.sortedKeys
         .map((key) => {
-          const [y, m] = key.split("-").map(Number);
-          const label = getMonthLabel(new Date(y, (m || 1) - 1, 1));
+          const { year, monthIndex } = parseMonthKey(key);
+          const label = getMonthLabel(new Date(year, monthIndex, 1));
           return `<span class="lock-month-chip">${esc(label)}</span>`;
         })
         .join("")
@@ -212,10 +228,23 @@ function buildModelSnapshot(accountId) {
   const movs = Object.values(movementsMap).filter((m) => m && m.accountId === accountId && m.date);
 
   const now = new Date();
-  const historyMonths = 12;
+  const currentKey = getMonthKey(now);
+  const maxHistoryMonths = 12;
+  const minWindowStart = new Date(now.getFullYear(), now.getMonth() - (maxHistoryMonths - 1), 1);
+  const minWindowKey = getMonthKey(minWindowStart);
+
+  const history = getAccountMovementsHistory(accountId);
+  const effectiveStartKey =
+    history.firstMonthKey && history.firstMonthKey > minWindowKey
+      ? history.firstMonthKey
+      : minWindowKey;
+
+  const spanMonths = Math.max(1, Math.min(maxHistoryMonths, monthDiff(effectiveStartKey, currentKey) + 1));
+  const startParsed = parseMonthKey(effectiveStartKey);
+
   const buckets = [];
-  for (let i = historyMonths - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+  for (let i = 0; i < spanMonths; i++) {
+    const d = new Date(startParsed.year, startParsed.monthIndex + i, 1);
     buckets.push({
       key: getMonthKey(d),
       monthIdx: d.getMonth(),
@@ -244,7 +273,7 @@ function buildModelSnapshot(accountId) {
       if (isIn) b.income += amt;
       if (isOut) b.expense += amt;
     }
-    if (isOut) {
+    if (isOut && key >= effectiveStartKey) {
       const cat = (m.category || "Sin categoría").trim();
       if (!byMonthCatExpense.has(key)) byMonthCatExpense.set(key, new Map());
       const cm = byMonthCatExpense.get(key);
@@ -264,10 +293,12 @@ function buildModelSnapshot(accountId) {
     monthIdxExpenseTotals[b.monthIdx].push(b.expense);
   }
 
+  const avgDivisor = buckets.length || 1;
+
   const series = buckets.map((b) => b.endBalance);
   const trend = fitWeightedLinearTrend(series);
-  const avgIncome = buckets.reduce((s, b) => s + b.income, 0) / buckets.length;
-  const avgExpense = buckets.reduce((s, b) => s + b.expense, 0) / buckets.length;
+  const avgIncome = buckets.reduce((s, b) => s + b.income, 0) / avgDivisor;
+  const avgExpense = buckets.reduce((s, b) => s + b.expense, 0) / avgDivisor;
   const avgNet = avgIncome - avgExpense;
 
   const damping = 0.88;
@@ -342,9 +373,12 @@ function buildModelSnapshot(accountId) {
   score = Math.max(0, Math.min(100, score));
 
   const accountName = acc?.personalizacion?.nombreCuenta || "Cuenta";
+  const startParsedLabel = getMonthLabel(new Date(startParsed.year, startParsed.monthIndex, 1));
 
   return {
     accountName,
+    startMonthLabel: startParsedLabel,
+    analyzedMonthsCount: buckets.length,
     currentBalance,
     avgIncome,
     avgExpense,
@@ -676,7 +710,7 @@ function renderAll() {
   renderSimulator(snap);
 
   forecastConclusions.innerHTML = `
-    <div class="insight-item"><strong>Revisando:</strong> ${esc(snap.accountName)} · <strong>Saldo hoy:</strong> ${fmtEur(snap.currentBalance)}.</div>
+    <div class="insight-item"><strong>Revisando:</strong> ${esc(snap.accountName)} · <strong>Desde:</strong> ${esc(snap.startMonthLabel)} (${snap.analyzedMonthsCount} meses) · <strong>Saldo hoy:</strong> ${fmtEur(snap.currentBalance)}.</div>
     <div class="insight-item"><strong>Margen de error:</strong> cuanto más lejos mires en el tiempo, más amplia es la horquilla porque pueden surgir imprevistos.</div>
   `;
 }
