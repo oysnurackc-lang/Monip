@@ -16,6 +16,7 @@ mountAppShell("dashboard");
 
 const BANK_LOGO_BASE_URL =
   "https://raw.githubusercontent.com/oysnurackc-lang/bancos/refs/heads/main/";
+const TRANSITION_STORAGE_KEY = "finanzas_card_transition";
 
 const accountsContainer = document.getElementById("accountsContainer");
 const addAccountBtn = document.getElementById("addAccountBtn");
@@ -408,8 +409,50 @@ function renderAccounts(accountsObj) {
 
   accountsContainer.querySelectorAll("[data-account-id] .account-card").forEach((card) => {
     card.addEventListener("click", () => {
-      const id = card.closest("[data-account-id]")?.dataset.accountId;
-      if (id) window.location.href = `../account/index.html?id=${encodeURIComponent(id)}`;
+      const row = card.closest("[data-account-id]");
+      const id = row?.dataset.accountId;
+      const acc = id ? userAccounts[id] : null;
+      if (!id || !acc) return;
+
+      const p = acc.personalizacion || {};
+      const color = getCardColor(p.colorId);
+      const targetUrl = `../account/index.html?id=${encodeURIComponent(id)}`;
+
+      try {
+        sessionStorage.setItem(
+          TRANSITION_STORAGE_KEY,
+          JSON.stringify({
+            id,
+            banco: p.banco || "",
+            bancoLogo: p.bancoLogo || getLogoFileForBank(p.banco || ""),
+            nombreCuenta: p.nombreCuenta || "Cuenta",
+            colorId: p.colorId || color.id,
+            bg: color.bg,
+            accent: color.accent,
+            contrast: color.contrast,
+            ts: Date.now(),
+          })
+        );
+      } catch {
+        // Ignorar si sessionStorage no está disponible
+      }
+
+      card.style.viewTransitionName = "hero-account-card";
+      document.documentElement.classList.add("is-leaving-to-account");
+
+      const navigate = () => {
+        window.location.href = targetUrl;
+      };
+
+      if (typeof document.startViewTransition === "function") {
+        const transition = document.startViewTransition(navigate);
+        transition.finished.finally(() => {
+          card.style.viewTransitionName = "";
+          document.documentElement.classList.remove("is-leaving-to-account");
+        });
+      } else {
+        window.setTimeout(navigate, 140);
+      }
     });
   });
 }
