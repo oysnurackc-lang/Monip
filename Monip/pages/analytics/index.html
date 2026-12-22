@@ -34,7 +34,7 @@
         <nav id="accountSwitcher" class="account-switcher" aria-label="Seleccionar cuenta"></nav>
 
         <section id="analyticsPanel" class="analytics-stack" hidden>
-          <div class="toolbar-card">
+          <div class="toolbar-card" style="--stagger:0;">
             <div class="period-group" role="group" aria-label="Periodo de análisis">
               <button type="button" class="period-btn" data-period="3">3 meses</button>
               <button type="button" class="period-btn is-active" data-period="6">6 meses</button>
@@ -45,26 +45,26 @@
           </div>
 
           <section class="kpi-grid">
-            <article class="kpi-card">
+            <article class="kpi-card is-balance" style="--stagger:1;">
               <span>Saldo actual</span>
               <strong id="kpiBalance">0,00 €</strong>
             </article>
-            <article class="kpi-card">
+            <article class="kpi-card is-income-card" style="--stagger:2;">
               <span>Ingresos periodo</span>
               <strong id="kpiIncome" class="is-income">0,00 €</strong>
             </article>
-            <article class="kpi-card">
+            <article class="kpi-card is-expense-card" style="--stagger:3;">
               <span>Gastos periodo</span>
               <strong id="kpiExpense" class="is-expense">0,00 €</strong>
             </article>
-            <article class="kpi-card">
+            <article class="kpi-card is-rate-card" style="--stagger:4;">
               <span>Tasa de ahorro</span>
               <strong id="kpiSavingsRate">0%</strong>
             </article>
           </section>
 
           <section class="charts-grid">
-            <article class="chart-card">
+            <article class="chart-card" style="--stagger:5;">
               <div class="card-head">
                 <h2>Evolución del saldo en el periodo</h2>
                 <span class="meta-note">Ancla en saldo inicial</span>
@@ -72,7 +72,7 @@
               <div id="balanceLineChart" class="chart-wrap"></div>
             </article>
 
-            <article class="chart-card">
+            <article class="chart-card" style="--stagger:6;">
               <div class="card-head">
                 <h2>Ingresos vs. gastos por mes</h2>
                 <span class="meta-note">Incluye transferencias</span>
@@ -82,7 +82,7 @@
           </section>
 
           <section class="bottom-grid">
-            <article class="chart-card">
+            <article class="chart-card" style="--stagger:7;">
               <div class="card-head">
                 <h2>Gastos por categoría</h2>
                 <span class="meta-note">Periodo seleccionado</span>
@@ -90,7 +90,7 @@
               <div id="categoryBreakdown" class="category-bars"></div>
             </article>
 
-            <article class="ai-card">
+            <article class="ai-card" style="--stagger:8;">
               <div class="card-head">
                 <div>
                   <h2>Informe automático de la cuenta</h2>

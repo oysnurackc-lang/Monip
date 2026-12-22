@@ -86,7 +86,7 @@ function buildPeriodSeries(accountId, account) {
   let expenseSum = 0;
   let transferInSum = 0;
   let transferOutSum = 0;
-  let periodMovs = [];
+  const periodMovs = [];
 
   for (const m of movs) {
     const d = new Date(m.date);
@@ -160,9 +160,10 @@ function buildPeriodSeries(accountId, account) {
     transferInSum,
     transferOutSum,
     weekdayTotals,
-    largestExpense: periodMovs
-      .filter((m) => m.type === "expense" || m.type === "transfer_out")
-      .sort((a, b) => b.amountNum - a.amountNum)[0] || null,
+    largestExpense:
+      periodMovs
+        .filter((m) => m.type === "expense" || m.type === "transfer_out")
+        .sort((a, b) => b.amountNum - a.amountNum)[0] || null,
   };
 }
 
@@ -173,9 +174,10 @@ function renderBalanceLineChart(buckets) {
   }
 
   const width = 560;
-  const height = 210;
+  const height = 212;
   const padX = 44;
   const padY = 24;
+  const baseY = height - padY;
   const values = buckets.map((b) => b.endBalance);
   const minVal = Math.min(...values, 0);
   const maxVal = Math.max(...values, 1);
@@ -186,28 +188,55 @@ function renderBalanceLineChart(buckets) {
       buckets.length === 1
         ? width / 2
         : padX + (idx / (buckets.length - 1)) * (width - padX * 2);
-    const y = height - padY - ((b.endBalance - minVal) / span) * (height - padY * 2);
+    const y = baseY - ((b.endBalance - minVal) / span) * (baseY - padY);
     return { x, y, label: b.label, val: b.endBalance };
   });
 
   const polyline = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const areaPoints = [
+    `${points[0].x.toFixed(1)},${baseY.toFixed(1)}`,
+    ...points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`),
+    `${points[points.length - 1].x.toFixed(1)},${baseY.toFixed(1)}`,
+  ].join(" ");
+
+  const gridLines = [0.25, 0.5, 0.75]
+    .map((ratio) => {
+      const y = (baseY - ratio * (baseY - padY)).toFixed(1);
+      return `<line x1="${padX}" y1="${y}" x2="${width - padX}" y2="${y}" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 4" />`;
+    })
+    .join("");
+
   const labels = points
     .map(
       (p) =>
-        `<text x="${p.x.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.7">${p.label}</text>`
+        `<text x="${p.x.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.72">${p.label}</text>`
     )
     .join("");
+
   const dots = points
     .map(
-      (p) =>
-        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="var(--accent)" />`
+      (p) => `
+        <g>
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7" fill="var(--accent)" opacity="0.18" />
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.8" fill="var(--accent)" />
+          <title>${escapeHtml(p.label)}: ${formatCurrency(p.val)}</title>
+        </g>
+      `
     )
     .join("");
 
   balanceLineChart.innerHTML = `
     <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Evolución del saldo">
-      <line x1="${padX}" y1="${height - padY}" x2="${width - padX}" y2="${height - padY}" stroke="currentColor" stroke-opacity="0.15" />
-      <polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${polyline}" />
+      <defs>
+        <linearGradient id="balanceAreaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.0" />
+        </linearGradient>
+      </defs>
+      ${gridLines}
+      <line x1="${padX}" y1="${baseY}" x2="${width - padX}" y2="${baseY}" stroke="currentColor" stroke-opacity="0.18" />
+      <polygon points="${areaPoints}" fill="url(#balanceAreaGrad)" />
+      <polyline fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="${polyline}" />
       ${dots}
       ${labels}
     </svg>
@@ -221,9 +250,10 @@ function renderCashflowBarsChart(buckets) {
   }
 
   const width = 560;
-  const height = 210;
+  const height = 212;
   const padX = 28;
   const padY = 24;
+  const baseY = height - padY;
   const maxVal = Math.max(...buckets.flatMap((b) => [b.income, b.expense]), 1);
   const slotW = (width - padX * 2) / buckets.length;
   const barW = Math.max(6, Math.min(18, slotW * 0.32));
@@ -231,22 +261,28 @@ function renderCashflowBarsChart(buckets) {
   const bars = buckets
     .map((b, idx) => {
       const baseX = padX + idx * slotW + slotW / 2;
-      const incH = (b.income / maxVal) * (height - padY * 2);
-      const expH = (b.expense / maxVal) * (height - padY * 2);
-      const incY = height - padY - incH;
-      const expY = height - padY - expH;
+      const incH = (b.income / maxVal) * (baseY - padY);
+      const expH = (b.expense / maxVal) * (baseY - padY);
+      const incY = baseY - incH;
+      const expY = baseY - expH;
 
       return `
-        <rect x="${(baseX - barW - 1.5).toFixed(1)}" y="${incY.toFixed(1)}" width="${barW}" height="${incH.toFixed(1)}" rx="3" fill="#2f9e6f" />
-        <rect x="${(baseX + 1.5).toFixed(1)}" y="${expY.toFixed(1)}" width="${barW}" height="${expH.toFixed(1)}" rx="3" fill="#d14d5c" />
-        <text x="${baseX.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.7">${b.label}</text>
+        <g>
+          <rect x="${(baseX - barW - 1.5).toFixed(1)}" y="${incY.toFixed(1)}" width="${barW}" height="${incH.toFixed(1)}" rx="3.5" fill="#2f9e6f">
+            <title>${escapeHtml(b.fullLabel)} · Ingresos: ${formatCurrency(b.income)}</title>
+          </rect>
+          <rect x="${(baseX + 1.5).toFixed(1)}" y="${expY.toFixed(1)}" width="${barW}" height="${expH.toFixed(1)}" rx="3.5" fill="#d14d5c">
+            <title>${escapeHtml(b.fullLabel)} · Gastos: ${formatCurrency(b.expense)}</title>
+          </rect>
+          <text x="${baseX.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.72">${b.label}</text>
+        </g>
       `;
     })
     .join("");
 
   cashflowBarsChart.innerHTML = `
     <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Ingresos vs gastos por mes">
-      <line x1="${padX}" y1="${height - padY}" x2="${width - padX}" y2="${height - padY}" stroke="currentColor" stroke-opacity="0.15" />
+      <line x1="${padX}" y1="${baseY}" x2="${width - padX}" y2="${baseY}" stroke="currentColor" stroke-opacity="0.18" />
       ${bars}
     </svg>
   `;
@@ -351,10 +387,6 @@ function buildElaborateLocalAnalysis(ctx) {
   const surplusMonths = ctx.buckets.filter((b) => b.net > 0).length;
   const deficitMonths = ctx.buckets.filter((b) => b.net < 0).length;
 
-  const lastBucket = ctx.buckets[ctx.buckets.length - 1];
-  const prevBucket = ctx.buckets.length > 1 ? ctx.buckets[ctx.buckets.length - 2] : null;
-  const balanceDelta = prevBucket ? lastBucket.endBalance - prevBucket.endBalance : 0;
-
   const weekdayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
   let peakDayIdx = 0;
   for (let i = 1; i < ctx.weekdayTotals.length; i++) {
@@ -366,7 +398,6 @@ function buildElaborateLocalAnalysis(ctx) {
   const top3Share = ctx.totalExpense > 0 ? Math.round((top3Sum / ctx.totalExpense) * 100) : 0;
   const topCat = ctx.categories[0];
 
-  // 2. Tendencia y flujo de caja
   const cashflowItems = [
     `Balance del periodo (${ctx.periodLabel.toLowerCase()}): <strong>${net >= 0 ? "+" : ""}${formatCurrency(net)}</strong> (${formatCurrency(ctx.totalIncome)} entradas frente a ${formatCurrency(ctx.totalExpense)} salidas).`,
     `Promedio mensual: <strong>${formatCurrency(avgIncome)}</strong> de ingresos y <strong>${formatCurrency(avgExpense)}</strong> de gastos.`,
@@ -378,7 +409,6 @@ function buildElaborateLocalAnalysis(ctx) {
     );
   }
 
-  // 3. Categorías y concentración
   const categoryItems = ctx.categories.length
     ? [
         `Las 3 categorías principales suman <strong>${formatCurrency(top3Sum)}</strong> (${top3Share}% del gasto total del periodo).`,
@@ -389,7 +419,6 @@ function buildElaborateLocalAnalysis(ctx) {
       ]
     : ["No se registraron gastos ni transferencias salientes en el periodo seleccionado."];
 
-  // 4. Actividad y transferencias
   const activityItems = [
     `Volumen: <strong>${ctx.periodMovCount}</strong> movimientos registrados; ticket medio de gasto en <strong>${formatCurrency(ctx.avgExpenseTicket)}</strong>.`,
     `Transferencias: <strong>+${formatCurrency(ctx.transferInSum)}</strong> recibidas y <strong>-${formatCurrency(ctx.transferOutSum)}</strong> enviadas.`,
@@ -398,7 +427,6 @@ function buildElaborateLocalAnalysis(ctx) {
       : "Sin patrón semanal de gasto que destacar.",
   ];
 
-  // 5. Recomendaciones elaboradas
   const recommendations = [];
   if (net < 0) {
     recommendations.push(
@@ -430,15 +458,15 @@ function buildElaborateLocalAnalysis(ctx) {
     recommendations.push("Mantén el ritmo actual y revisa el desglose mensual al cierre de cada mes.");
   }
 
-  const healthBadge =
+  const healthTone =
     net >= 0 && ctx.savingsRate >= 15
-      ? { label: "Saludable", tone: "is-good" }
+      ? "is-good"
       : net < 0
-      ? { label: "Atención", tone: "is-warn" }
-      : { label: "Estable", tone: "" };
+      ? "is-warn"
+      : "";
 
   return [
-    { title: "Flujo de caja y tendencia", badge: `${ctx.savingsRate}% ahorro`, tone: "", items: cashflowItems },
+    { title: "Flujo de caja y tendencia", badge: `${ctx.savingsRate}% ahorro`, tone: healthTone, items: cashflowItems },
     { title: "Estructura de categorías", badge: `${ctx.categories.length} cat.`, tone: "", items: categoryItems },
     { title: "Operativa y transferencias", badge: `${ctx.periodMovCount} mov.`, tone: "", items: activityItems },
     { title: "Plan de acción sugerido", badge: "Prioridades", tone: "", items: recommendations },
@@ -449,8 +477,8 @@ function renderReport(sections) {
   aiStatus.innerHTML = `Informe local generado para <strong>${escapeHtml(latestContext.accountName)}</strong> (${escapeHtml(latestContext.periodLabel)}).`;
   aiOutput.innerHTML = sections
     .map(
-      (s) => `
-        <section class="ai-section">
+      (s, idx) => `
+        <section class="ai-section" style="--stagger:${idx};">
           <div class="ai-section-head">
             <h3>${escapeHtml(s.title)}</h3>
             <span class="ai-badge ${s.tone || ""}">${escapeHtml(s.badge)}</span>
