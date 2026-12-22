@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cuentas — Asistente y previsión</title>
+    <script>
+      (() => {
+        const key = "finanzas_familia_theme";
+        const saved = localStorage.getItem(key);
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light"
+        );
+      })();
+    </script>
+    <link rel="stylesheet" href="../../shared/theme.css" />
+    <link rel="stylesheet" href="../../shared/app-shell.css" />
+    <link rel="stylesheet" href="./insights.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside id="appSidebar" class="sidebar"></aside>
+
+      <main class="app-content">
+        <header class="module-header">
+          <div>
+            <h1>Asistente y previsión</h1>
+            <p>Estimaciones de saldo, hábitos por temporada, avisos de gasto y simulación de cambios.</p>
+          </div>
+          <div class="header-actions">
+            <button id="recomputeBtn" class="btn-primary" type="button">Actualizar cálculos</button>
+          </div>
+        </header>
+
+        <nav id="accountSwitcher" class="account-switcher" aria-label="Seleccionar cuenta"></nav>
+
+        <section id="lockBox" class="lock-card" hidden aria-live="polite">
+          <div class="lock-badge" aria-hidden="true">
+            <svg class="icon-line" viewBox="0 0 24 24">
+              <rect x="4.5" y="11" width="15" height="9.5" rx="2.5" />
+              <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
+              <circle cx="12" cy="15.8" r="1.2" />
+            </svg>
+          </div>
+          <div class="lock-copy">
+            <span class="lock-pill">Historial insuficiente</span>
+            <h2>Necesitas movimientos en 3 meses distintos</h2>
+            <p id="lockDescription">
+              Para ofrecer previsiones, avisos de cambios y escenarios con un rendimiento fiable, bloqueamos esta vista hasta registrar actividad en al menos 3 meses diferentes.
+            </p>
+            <div class="lock-progress">
+              <div class="lock-progress-head">
+                <span id="lockScopeLabel">Cuenta actual</span>
+                <strong id="lockProgressText">0 / 3 meses</strong>
+              </div>
+              <div class="lock-track">
+                <div id="lockProgressFill" class="lock-fill" style="width: 0%;"></div>
+              </div>
+              <div id="lockMonthsChips" class="lock-months"></div>
+            </div>
+            <div class="lock-actions">
+              <a class="btn-primary lock-link" href="../dashboard/index.html">Ir a Datos generales</a>
+              <span class="meta-note">También puedes probar otra cuenta en el selector superior.</span>
+            </div>
+          </div>
+        </section>
+
+        <section id="insightsPanel" class="insights-stack" hidden>
+          <div class="control-bar" style="--stagger:0;">
+            <div class="tab-strip" role="tablist" aria-label="Secciones del asistente">
+              <button type="button" class="tab-btn is-active" role="tab" data-tab="forecast">Previsión de saldo</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="seasonality">Épocas del año</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="anomalies">Cambios y avisos</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="simulator">Prueba escenarios</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="copilot">Preguntas rápidas</button>
+            </div>
+
+            <div class="horizon-group" role="group" aria-label="Plazo de estimación">
+              <button type="button" class="horizon-btn" data-horizon="3">3 meses</button>
+              <button type="button" class="horizon-btn is-active" data-horizon="6">6 meses</button>
+              <button type="button" class="horizon-btn" data-horizon="12">1 año</button>
+            </div>
+          </div>
+
+          <section class="summary-grid">
+            <article class="kpi-card" style="--stagger:1;">
+              <span>Saldo estimado (<span data-horizon-label>6 meses</span>)</span>
+              <strong id="kpiProjectedBalance">0,00 €</strong>
+              <small id="kpiProjectedBand" class="kpi-sub">Horquilla probable: —</small>
+            </article>
+            <article class="kpi-card" style="--stagger:2;">
+              <span>Ritmo mensual habitual</span>
+              <strong id="kpiSlope">0,00 €</strong>
+              <small id="kpiConfidence" class="kpi-sub">Fiabilidad: —</small>
+            </article>
+            <article class="kpi-card" style="--stagger:3;">
+              <span>Reparto de tus gastos</span>
+              <strong id="kpiHhi">Equilibrado</strong>
+              <small id="kpiHhiLabel" class="kpi-sub">Dependencia de categorías: —</small>
+            </article>
+            <article class="kpi-card" style="--stagger:4;">
+              <span>Estado general</span>
+              <strong id="kpiHealthScore">0/100</strong>
+              <small id="kpiRunway" class="kpi-sub">Colchón: —</small>
+            </article>
+          </section>
+
+          <!-- TAB 1: Previsión de saldo -->
+          <section id="tab-forecast" class="tab-panel" data-stagger="5">
+            <div class="split-grid">
+              <article class="panel-card">
+                <div class="panel-head">
+                  <div>
+                    <h2>Cómo evolucionará tu saldo</h2>
+                    <p class="meta-note">Historial reciente y estimación con margen prudente y optimista</p>
+                  </div>
+                  <span id="forecastBadge" class="badge">Estimación reciente</span>
+                </div>
+                <div id="forecastChart" class="chart-box"></div>
+              </article>
+
+              <article class="panel-card">
+                <div class="panel-head">
+                  <div>
+                    <h2>Lectura en claro</h2>
+                    <p class="meta-note">Qué significa este resultado para tu bolsillo</p>
+                  </div>
+                </div>
+                <div id="forecastConclusions" class="insight-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- TAB 2: Épocas del año -->
+          <section id="tab-seasonality" class="tab-panel" hidden>
+            <div class="split-grid">
+              <article class="panel-card">
+                <div class="panel-head">
+                  <div>
+                    <h2>Meses en los que sueles gastar más o menos</h2>
+                    <p class="meta-note">Por encima de 100% significa que ese mes pesa más que tu media</p>
+                  </div>
+                </div>
+                <div id="seasonalityChart" class="chart-box"></div>
+              </article>
+              <article class="panel-card">
+                <div class="panel-head">
+                  <h2>Qué hemos notado</h2>
+                </div>
+                <div id="seasonalityConclusions" class="insight-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- TAB 3: Cambios y avisos -->
+          <section id="tab-anomalies" class="tab-panel" hidden>
+            <div class="split-grid">
+              <article class="panel-card">
+                <div class="panel-head">
+                  <div>
+                    <h2>Categorías con cambios respecto a lo normal</h2>
+                    <p class="meta-note">Compara el último mes con lo que acostumbras a gastar en cada apartado</p>
+                  </div>
+                </div>
+                <div id="anomaliesList" class="anomaly-list"></div>
+              </article>
+              <article class="panel-card">
+                <div class="panel-head">
+                  <h2>Puntos a vigilar</h2>
+                </div>
+                <div id="anomaliesConclusions" class="insight-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- TAB 4: Prueba escenarios -->
+          <section id="tab-simulator" class="tab-panel" hidden>
+            <div class="split-grid">
+              <article class="panel-card">
+                <div class="panel-head">
+                  <h2>¿Y si cambias algo?</h2>
+                  <button id="resetSimBtn" class="btn-ghost" type="button">Volver a cero</button>
+                </div>
+
+                <div class="sim-controls">
+                  <label class="slider-field">
+                    <div class="slider-top">
+                      <span>Reducir o subir gastos mensuales</span>
+                      <strong id="simExpenseCutVal">0%</strong>
+                    </div>
+                    <input id="simExpenseCut" type="range" min="-30" max="50" step="5" value="0" />
+                  </label>
+
+                  <label class="slider-field">
+                    <div class="slider-top">
+                      <span>Subir o bajar ingresos habituales</span>
+                      <strong id="simIncomeBoostVal">0%</strong>
+                    </div>
+                    <input id="simIncomeBoost" type="range" min="-30" max="50" step="5" value="0" />
+                  </label>
+
+                  <label class="slider-field">
+                    <div class="slider-top">
+                      <span>Ingreso o gasto puntual el próximo mes (€)</span>
+                      <strong id="simOneOffVal">0 €</strong>
+                    </div>
+                    <input id="simOneOff" type="range" min="-5000" max="5000" step="100" value="0" />
+                  </label>
+                </div>
+
+                <div id="simChart" class="chart-box"></div>
+              </article>
+
+              <article class="panel-card">
+                <div class="panel-head">
+                  <h2>Efecto del cambio</h2>
+                </div>
+                <div id="simSummary" class="insight-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- TAB 5: Preguntas rápidas (solo catálogo guiado) -->
+          <section id="tab-copilot" class="tab-panel" hidden>
+            <article class="panel-card copilot-card">
+              <div class="panel-head">
+                <div>
+                  <h2>Preguntas guiadas</h2>
+                  <p class="meta-note">Pulsa cualquiera de estas preguntas para que el asistente calcule la respuesta con tus datos.</p>
+                </div>
+                <button id="clearChatBtn" class="btn-ghost" type="button">Limpiar conversación</button>
+              </div>
+
+              <div class="prompt-catalog" role="group" aria-label="Catálogo de preguntas predefinidas">
+                <button type="button" class="prompt-card" data-intent="forecast" data-prompt="¿Qué saldo tendré dentro de unos meses?">
+                  <span class="prompt-tag">Previsión</span>
+                  <strong>¿Qué saldo tendré dentro de unos meses?</strong>
+                  <small>Estimación y margen probable</small>
+                </button>
+
+                <button type="button" class="prompt-card" data-intent="runway" data-prompt="¿Cuánto me durará el dinero si gasto más de lo que entra?">
+                  <span class="prompt-tag">Colchón</span>
+                  <strong>¿Cuánto dura mi colchón actual?</strong>
+                  <small>Meses de cobertura ante déficit</small>
+                </button>
+
+                <button type="button" class="prompt-card" data-intent="anomalies" data-prompt="¿En qué categoría he notado un cambio mayor?">
+                  <span class="prompt-tag">Cambios</span>
+                  <strong>¿Qué categoría ha cambiado más?</strong>
+                  <small>Último mes frente a lo habitual</small>
+                </button>
+
+                <button type="button" class="prompt-card" data-intent="savings" data-prompt="¿Cuánto ahorraría si gasto un 15% menos?">
+                  <span class="prompt-tag">Ahorro</span>
+                  <strong>¿Cuánto ganaría recortando un 15%?</strong>
+                  <small>Impacto acumulado en el plazo</small>
+                </button>
+
+                <button type="button" class="prompt-card" data-intent="seasonality" data-prompt="¿Qué meses del año suelen pesar más en mi presupuesto?">
+                  <span class="prompt-tag">Temporada</span>
+                  <strong>¿Qué meses suelen pesar más?</strong>
+                  <small>Picos y valles por calendario</small>
+                </button>
+
+                <button type="button" class="prompt-card" data-intent="concentration" data-prompt="¿Está mi gasto bien repartido o depende de pocas partidas?">
+                  <span class="prompt-tag">Reparto</span>
+                  <strong>¿Está bien repartido mi gasto?</strong>
+                  <small>Concentración en categorías</small>
+                </button>
+
+                <button type="button" class="prompt-card" data-intent="balance-trend" data-prompt="¿Mi ritmo mensual va hacia arriba o hacia abajo?">
+                  <span class="prompt-tag">Ritmo</span>
+                  <strong>¿Mi ritmo va a mejor o a peor?</strong>
+                  <small>Tendencia y balance mensual</small>
+                </button>
+
+                <button type="button" class="prompt-card" data-intent="health" data-prompt="Dame un resumen rápido de mi estado financiero.">
+                  <span class="prompt-tag">Resumen</span>
+                  <strong>Resumen rápido de mi estado</strong>
+                  <small>Puntuación y punto clave</small>
+                </button>
+              </div>
+
+              <div id="chatLog" class="chat-log" aria-live="polite"></div>
+            </article>
+          </section>
+        </section>
+
+        <div id="emptyBox" class="empty-box" hidden>
+          Todavía no tienes cuentas registradas. Crea una en <strong>Datos generales</strong> para ver previsiones.
+        </div>
+      </main>
+    </div>
+
+    <div id="chartTooltip" class="chart-tooltip" role="tooltip" hidden></div>
+
+    <script type="module" src="./insights.js"></script>
+  </body>
+</html>
