@@ -30,12 +30,13 @@
             <p>Tu tarjeta personalizada, datos de cuenta y seguridad.</p>
           </div>
           <div id="syncStatus" class="sync-pill" role="status" aria-live="polite">
-            Cargando perfil...
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span id="syncStatusText">Cargando perfil...</span>
           </div>
         </header>
 
         <section class="profile-grid">
-          <div class="profile-card-panel">
+          <div class="profile-card-panel" style="--stagger:0;">
             <article class="bank-card" id="profileBankCard">
               <div class="card-top">
                 <div class="card-chip" aria-hidden="true"></div>
@@ -89,8 +90,8 @@
                 </div>
               </div>
 
-              <div style="margin-top: 14px;">
-                <button id="changePasswordBtn" class="btn btn-primary" type="button" style="width: 100%;">
+              <div class="password-actions">
+                <button id="changePasswordBtn" class="btn btn-primary" type="button">
                   Actualizar contraseña
                 </button>
               </div>
@@ -108,7 +109,7 @@
           </div>
 
           <div class="profile-forms">
-            <section class="profile-section">
+            <section class="profile-section" style="--stagger:1;">
               <h2 class="section-heading">Datos personales</h2>
               <p class="section-caption">Los cambios se guardan automáticamente.</p>
 
@@ -137,15 +138,13 @@
               <div id="profileFeedback" class="inline-feedback" role="status"></div>
             </section>
 
-            <section class="profile-section">
+            <section class="profile-section" style="--stagger:2;">
               <h2 class="section-heading">Estética de la tarjeta</h2>
               <p class="section-caption">Selecciona logotipo o color para actualizar tu perfil.</p>
 
               <div class="logo-grid" id="logoGrid"></div>
               <div class="color-grid" id="colorGrid"></div>
             </section>
-
-            
           </div>
         </section>
       </main>

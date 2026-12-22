@@ -16,6 +16,7 @@ import {
 mountAppShell("profile");
 
 const syncStatus = document.getElementById("syncStatus");
+const syncStatusText = document.getElementById("syncStatusText");
 const profileBankCard = document.getElementById("profileBankCard");
 const cardLogoBadge = document.getElementById("cardLogoBadge");
 const cardGender = document.getElementById("cardGender");
@@ -39,6 +40,7 @@ const logoutProfileBtn = document.getElementById("logoutProfileBtn");
 
 let currentUser = null;
 let saveTimer = null;
+let cardPulseTimer = null;
 let profileState = {
   email: "",
   firstName: "",
@@ -50,10 +52,25 @@ let profileState = {
 };
 
 function setSyncState(mode, text) {
-  syncStatus.textContent = text;
+  if (syncStatusText) {
+    syncStatusText.textContent = text;
+  } else {
+    syncStatus.textContent = text;
+  }
   syncStatus.className = "sync-pill";
   if (mode === "saving") syncStatus.classList.add("is-saving");
   if (mode === "error") syncStatus.classList.add("is-error");
+}
+
+function triggerCardPulse() {
+  if (!profileBankCard) return;
+  profileBankCard.classList.remove("is-updating");
+  void profileBankCard.offsetWidth;
+  profileBankCard.classList.add("is-updating");
+  clearTimeout(cardPulseTimer);
+  cardPulseTimer = setTimeout(() => {
+    profileBankCard.classList.remove("is-updating");
+  }, 360);
 }
 
 function isValidBirthDate(value) {
@@ -67,7 +84,7 @@ function isValidBirthDate(value) {
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
-function renderCard() {
+function renderCard({ animate = false } = {}) {
   const color = getCardColor(profileState.colorId);
   const logo = getCardLogo(profileState.logoId);
   const fullName =
@@ -82,6 +99,8 @@ function renderCard() {
   cardGender.textContent = profileState.gender ? profileState.gender.toUpperCase() : "--";
   cardHolder.textContent = fullName;
   cardBirth.textContent = profileState.birthDate || "dd/mm/aaaa";
+
+  if (animate) triggerCardPulse();
 }
 
 function renderCustomizers() {
@@ -115,7 +134,7 @@ function renderCustomizers() {
     btn.addEventListener("click", () => {
       profileState.logoId = btn.dataset.logoId;
       renderCustomizers();
-      renderCard();
+      renderCard({ animate: true });
       scheduleProfileSave({ "card/logoId": profileState.logoId });
     });
   });
@@ -124,7 +143,7 @@ function renderCustomizers() {
     btn.addEventListener("click", () => {
       profileState.colorId = btn.dataset.colorId;
       renderCustomizers();
-      renderCard();
+      renderCard({ animate: true });
       scheduleProfileSave({ "card/colorId": profileState.colorId });
     });
   });
@@ -196,7 +215,7 @@ birthDateInput.addEventListener("input", () => {
 
 genderSelect.addEventListener("change", () => {
   profileState.gender = genderSelect.value;
-  renderCard();
+  renderCard({ animate: true });
   scheduleProfileSave({ gender: profileState.gender });
 });
 
