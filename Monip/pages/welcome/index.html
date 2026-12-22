@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cuentas — Bienvenida</title>
+    <title>Cuentas &amp; Finanzas — Bienvenida</title>
     <script>
       (() => {
         const key = "finanzas_familia_theme";
@@ -24,11 +24,17 @@
         const toggleBtn = document.getElementById("themeToggle");
         const registerBtn = document.getElementById("registerBtn");
         const loginBtn = document.getElementById("loginBtn");
+
         loginBtn?.addEventListener("click", () => {
           window.location.href = "../login/index.html";
         });
-        
+
+        registerBtn?.addEventListener("click", () => {
+          window.location.href = "../register/index.html";
+        });
+
         function syncThemeButton() {
+          if (!toggleBtn) return;
           const isDark = document.documentElement.getAttribute("data-theme") === "dark";
           const nextLabel = isDark ? "Activar modo claro" : "Activar modo oscuro";
           toggleBtn.setAttribute("aria-label", nextLabel);
@@ -36,13 +42,9 @@
           toggleBtn.setAttribute("aria-pressed", String(isDark));
         }
 
-        toggleBtn.addEventListener("click", () => {
+        toggleBtn?.addEventListener("click", () => {
           toggleTheme();
           syncThemeButton();
-        });
-
-        registerBtn?.addEventListener("click", () => {
-          window.location.href = "../register/index.html";
         });
 
         document.addEventListener("themechange", syncThemeButton);
@@ -51,6 +53,11 @@
     </script>
   </head>
   <body>
+    <div class="ambient-layer" aria-hidden="true">
+      <span class="orb orb-a"></span>
+      <span class="orb orb-b"></span>
+    </div>
+
     <div class="welcome-shell">
       <header class="topbar">
         <div class="brand">
@@ -116,6 +123,8 @@
               <span>Crear cuenta</span>
             </button>
           </div>
+
+        
         </section>
       </main>
 
