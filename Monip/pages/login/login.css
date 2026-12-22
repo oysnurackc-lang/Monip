@@ -60,7 +60,8 @@
 
 .theme-toggle:focus-visible,
 .btn:focus-visible,
-.eye-btn:focus-visible {
+.eye-btn:focus-visible,
+.link-btn:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -141,9 +142,38 @@ h1 {
   gap: 6px;
 }
 
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .field label {
   font-size: 0.88rem;
   font-weight: 550;
+}
+
+.link-btn {
+  padding: 2px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.link-btn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.link-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .input-wrap {
