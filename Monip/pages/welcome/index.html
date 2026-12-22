@@ -17,8 +17,18 @@
     <link rel="stylesheet" href="./welcome.css" />
     <script type="module">
       import { initTheme, toggleTheme } from "../../shared/theme.js";
+      import { auth } from "../../config/firebase.js";
+      import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
       initTheme();
+
+      let redirecting = false;
+      onAuthStateChanged(auth, (user) => {
+        if (user && !redirecting) {
+          redirecting = true;
+          window.location.replace("../dashboard/index.html");
+        }
+      });
 
       document.addEventListener("DOMContentLoaded", () => {
         const toggleBtn = document.getElementById("themeToggle");
@@ -123,8 +133,6 @@
               <span>Crear cuenta</span>
             </button>
           </div>
-
-        
         </section>
       </main>
 
