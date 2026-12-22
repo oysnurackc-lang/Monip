@@ -7,6 +7,20 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-dat
 
 mountAppShell("analytics");
 
+const CATEGORY_PALETTE = [
+  "#34b38a",
+  "#2f9e6f",
+  "#4c9aff",
+  "#e09f3e",
+  "#d14d5c",
+  "#9b5de5",
+  "#00bbf9",
+  "#8d99ae",
+];
+
+const WEEKDAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const WEEKDAY_FULL = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
 const accountSwitcher = document.getElementById("accountSwitcher");
 const analyticsPanel = document.getElementById("analyticsPanel");
 const emptyAccountsBox = document.getElementById("emptyAccountsBox");
@@ -17,9 +31,15 @@ const kpiIncome = document.getElementById("kpiIncome");
 const kpiExpense = document.getElementById("kpiExpense");
 const kpiSavingsRate = document.getElementById("kpiSavingsRate");
 
+const balanceReadout = document.getElementById("balanceReadout");
 const balanceLineChart = document.getElementById("balanceLineChart");
 const cashflowBarsChart = document.getElementById("cashflowBarsChart");
+const categoryDonutChart = document.getElementById("categoryDonutChart");
 const categoryBreakdown = document.getElementById("categoryBreakdown");
+const clearCategorySelectionBtn = document.getElementById("clearCategorySelectionBtn");
+const weekdayPeakReadout = document.getElementById("weekdayPeakReadout");
+const weekdayChart = document.getElementById("weekdayChart");
+const chartTooltip = document.getElementById("chartTooltip");
 
 const generateAiBtn = document.getElementById("generateAiBtn");
 const aiStatus = document.getElementById("aiStatus");
@@ -30,6 +50,9 @@ let accountsMap = {};
 let movementsMap = {};
 let selectedAccountId = "";
 let periodMonths = 6; // 3 | 6 | 12 | "all"
+let flowMode = "grouped"; // "grouped" | "net"
+let selectedBalanceIndex = -1;
+let selectedCategory = null;
 let latestContext = null;
 
 function formatCurrency(val) {
@@ -42,6 +65,54 @@ function escapeHtml(text) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function showTooltip(event, title, rows) {
+  if (!chartTooltip) return;
+  chartTooltip.innerHTML = `
+    <div class="tooltip-title">${escapeHtml(title)}</div>
+    ${rows
+      .map(
+        (r) => `<div class="tooltip-row"><span>${escapeHtml(r.label)}</span><strong>${escapeHtml(r.value)}</strong></div>`
+      )
+      .join("")}
+  `;
+  chartTooltip.hidden = false;
+  moveTooltip(event);
+}
+
+function moveTooltip(event) {
+  if (!chartTooltip || chartTooltip.hidden) return;
+  const pad = 14;
+  const rect = chartTooltip.getBoundingClientRect();
+  const x = Math.min(window.innerWidth - rect.width - pad, event.clientX + pad);
+  const y = Math.min(window.innerHeight - rect.height - pad, event.clientY + pad);
+  chartTooltip.style.left = `${Math.max(pad, x)}px`;
+  chartTooltip.style.top = `${Math.max(pad, y)}px`;
+}
+
+function hideTooltip() {
+  if (chartTooltip) chartTooltip.hidden = true;
+}
+
+function bindTooltipEvents(container) {
+  container.querySelectorAll("[data-tip-title]").forEach((el) => {
+    const readRows = () => {
+      try {
+        return JSON.parse(el.dataset.tipRows || "[]");
+      } catch {
+        return [];
+      }
+    };
+    el.addEventListener("pointerenter", (e) => showTooltip(e, el.dataset.tipTitle, readRows()));
+    el.addEventListener("pointermove", moveTooltip);
+    el.addEventListener("pointerleave", hideTooltip);
+    el.addEventListener("click", (e) => {
+      if (e.pointerType === "touch") {
+        showTooltip(e, el.dataset.tipTitle, readRows());
+      }
+    });
+  });
 }
 
 function buildPeriodSeries(accountId, account) {
@@ -137,7 +208,11 @@ function buildPeriodSeries(accountId, account) {
   const savingsRate = totalIncome > 0 ? Math.round(((totalIncome - totalExpense) / totalIncome) * 100) : 0;
 
   const categories = [...categoryTotals.entries()]
-    .map(([category, amount]) => ({ category, amount }))
+    .map(([category, amount], i) => ({
+      category,
+      amount,
+      color: CATEGORY_PALETTE[i % CATEGORY_PALETTE.length],
+    }))
     .sort((a, b) => b.amount - a.amount);
 
   return {
@@ -170,13 +245,21 @@ function buildPeriodSeries(accountId, account) {
 function renderBalanceLineChart(buckets) {
   if (!buckets.length) {
     balanceLineChart.innerHTML = `<span class="meta-note">Sin datos en este periodo.</span>`;
+    balanceReadout.textContent = "—";
     return;
   }
 
+  const activeIdx =
+    selectedBalanceIndex >= 0 && selectedBalanceIndex < buckets.length
+      ? selectedBalanceIndex
+      : buckets.length - 1;
+  const activeBucket = buckets[activeIdx];
+  balanceReadout.textContent = `${activeBucket.label}: ${formatCurrency(activeBucket.endBalance)}`;
+
   const width = 560;
-  const height = 212;
+  const height = 216;
   const padX = 44;
-  const padY = 24;
+  const padY = 26;
   const baseY = height - padY;
   const values = buckets.map((b) => b.endBalance);
   const minVal = Math.min(...values, 0);
@@ -189,7 +272,7 @@ function renderBalanceLineChart(buckets) {
         ? width / 2
         : padX + (idx / (buckets.length - 1)) * (width - padX * 2);
     const y = baseY - ((b.endBalance - minVal) / span) * (baseY - padY);
-    return { x, y, label: b.label, val: b.endBalance };
+    return { x, y, idx, bucket: b };
   });
 
   const polyline = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
@@ -199,29 +282,35 @@ function renderBalanceLineChart(buckets) {
     `${points[points.length - 1].x.toFixed(1)},${baseY.toFixed(1)}`,
   ].join(" ");
 
-  const gridLines = [0.25, 0.5, 0.75]
-    .map((ratio) => {
-      const y = (baseY - ratio * (baseY - padY)).toFixed(1);
-      return `<line x1="${padX}" y1="${y}" x2="${width - padX}" y2="${y}" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 4" />`;
+  const zeroY = baseY - ((0 - minVal) / span) * (baseY - padY);
+  const zeroLine =
+    minVal < 0 && maxVal > 0
+      ? `<line x1="${padX}" y1="${zeroY.toFixed(1)}" x2="${width - padX}" y2="${zeroY.toFixed(1)}" stroke="#d14d5c" stroke-opacity="0.45" stroke-dasharray="4 4" />`
+      : "";
+
+  const guideLines = points
+    .map((p) => {
+      const isSelected = p.idx === activeIdx;
+      const rows = JSON.stringify([
+        { label: "Saldo cierre", value: formatCurrency(p.bucket.endBalance) },
+        { label: "Ingresos", value: formatCurrency(p.bucket.income) },
+        { label: "Gastos", value: formatCurrency(p.bucket.expense) },
+      ]);
+      return `
+        <g class="chart-hit" data-balance-idx="${p.idx}" data-tip-title="${escapeHtml(p.bucket.fullLabel)}" data-tip-rows="${escapeHtml(rows)}">
+          <line x1="${p.x.toFixed(1)}" y1="${padY - 8}" x2="${p.x.toFixed(1)}" y2="${baseY}" stroke="currentColor" stroke-opacity="${isSelected ? "0.28" : "0.06"}" stroke-dasharray="${isSelected ? "0" : "3 4"}" />
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSelected ? "9" : "6"}" fill="var(--accent)" opacity="${isSelected ? "0.26" : "0.14"}" />
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSelected ? "4.8" : "3.6"}" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5" />
+          <rect x="${(p.x - 18).toFixed(1)}" y="0" width="36" height="${height}" fill="transparent" />
+        </g>
+      `;
     })
     .join("");
 
   const labels = points
     .map(
       (p) =>
-        `<text x="${p.x.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.72">${p.label}</text>`
-    )
-    .join("");
-
-  const dots = points
-    .map(
-      (p) => `
-        <g>
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7" fill="var(--accent)" opacity="0.18" />
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.8" fill="var(--accent)" />
-          <title>${escapeHtml(p.label)}: ${formatCurrency(p.val)}</title>
-        </g>
-      `
+        `<text x="${p.x.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="${p.idx === activeIdx ? "700" : "500"}" opacity="${p.idx === activeIdx ? "1" : "0.7"}">${p.bucket.label}</text>`
     )
     .join("");
 
@@ -229,18 +318,26 @@ function renderBalanceLineChart(buckets) {
     <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Evolución del saldo">
       <defs>
         <linearGradient id="balanceAreaGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28" />
+          <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.3" />
           <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.0" />
         </linearGradient>
       </defs>
-      ${gridLines}
       <line x1="${padX}" y1="${baseY}" x2="${width - padX}" y2="${baseY}" stroke="currentColor" stroke-opacity="0.18" />
+      ${zeroLine}
       <polygon points="${areaPoints}" fill="url(#balanceAreaGrad)" />
       <polyline fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="${polyline}" />
-      ${dots}
+      ${guideLines}
       ${labels}
     </svg>
   `;
+
+  bindTooltipEvents(balanceLineChart);
+  balanceLineChart.querySelectorAll("[data-balance-idx]").forEach((el) => {
+    el.addEventListener("click", () => {
+      selectedBalanceIndex = Number(el.dataset.balanceIdx);
+      renderBalanceLineChart(buckets);
+    });
+  });
 }
 
 function renderCashflowBarsChart(buckets) {
@@ -250,68 +347,228 @@ function renderCashflowBarsChart(buckets) {
   }
 
   const width = 560;
-  const height = 212;
+  const height = 216;
   const padX = 28;
-  const padY = 24;
+  const padY = 26;
   const baseY = height - padY;
-  const maxVal = Math.max(...buckets.flatMap((b) => [b.income, b.expense]), 1);
   const slotW = (width - padX * 2) / buckets.length;
-  const barW = Math.max(6, Math.min(18, slotW * 0.32));
 
-  const bars = buckets
-    .map((b, idx) => {
-      const baseX = padX + idx * slotW + slotW / 2;
-      const incH = (b.income / maxVal) * (baseY - padY);
-      const expH = (b.expense / maxVal) * (baseY - padY);
-      const incY = baseY - incH;
-      const expY = baseY - expH;
+  let shapes = "";
+  if (flowMode === "net") {
+    const maxAbs = Math.max(...buckets.map((b) => Math.abs(b.net)), 1);
+    const midY = (padY + baseY) / 2;
+    const halfH = (baseY - padY) / 2 - 4;
+    const barW = Math.max(10, Math.min(30, slotW * 0.52));
 
-      return `
-        <g>
-          <rect x="${(baseX - barW - 1.5).toFixed(1)}" y="${incY.toFixed(1)}" width="${barW}" height="${incH.toFixed(1)}" rx="3.5" fill="#2f9e6f">
-            <title>${escapeHtml(b.fullLabel)} · Ingresos: ${formatCurrency(b.income)}</title>
-          </rect>
-          <rect x="${(baseX + 1.5).toFixed(1)}" y="${expY.toFixed(1)}" width="${barW}" height="${expH.toFixed(1)}" rx="3.5" fill="#d14d5c">
-            <title>${escapeHtml(b.fullLabel)} · Gastos: ${formatCurrency(b.expense)}</title>
-          </rect>
-          <text x="${baseX.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.72">${b.label}</text>
-        </g>
-      `;
-    })
-    .join("");
+    shapes = buckets
+      .map((b, idx) => {
+        const cx = padX + idx * slotW + slotW / 2;
+        const h = (Math.abs(b.net) / maxAbs) * halfH;
+        const isPos = b.net >= 0;
+        const y = isPos ? midY - h : midY;
+        const color = isPos ? "#2f9e6f" : "#d14d5c";
+        const rows = JSON.stringify([
+          { label: "Neto", value: `${isPos ? "+" : ""}${formatCurrency(b.net)}` },
+          { label: "Ingresos", value: formatCurrency(b.income) },
+          { label: "Gastos", value: formatCurrency(b.expense) },
+        ]);
+        return `
+          <g class="chart-hit" data-tip-title="${escapeHtml(b.fullLabel)}" data-tip-rows="${escapeHtml(rows)}">
+            <rect x="${(cx - barW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${Math.max(2, h).toFixed(1)}" rx="4" fill="${color}" />
+            <text x="${cx.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.72">${b.label}</text>
+          </g>
+        `;
+      })
+      .join("");
+
+    shapes =
+      `<line x1="${padX}" y1="${midY.toFixed(1)}" x2="${width - padX}" y2="${midY.toFixed(1)}" stroke="currentColor" stroke-opacity="0.22" stroke-dasharray="3 3" />` +
+      shapes;
+  } else {
+    const maxVal = Math.max(...buckets.flatMap((b) => [b.income, b.expense]), 1);
+    const barW = Math.max(6, Math.min(18, slotW * 0.34));
+
+    shapes = buckets
+      .map((b, idx) => {
+        const baseX = padX + idx * slotW + slotW / 2;
+        const incH = (b.income / maxVal) * (baseY - padY);
+        const expH = (b.expense / maxVal) * (baseY - padY);
+        const rows = JSON.stringify([
+          { label: "Ingresos", value: formatCurrency(b.income) },
+          { label: "Gastos", value: formatCurrency(b.expense) },
+          { label: "Neto", value: `${b.net >= 0 ? "+" : ""}${formatCurrency(b.net)}` },
+        ]);
+        return `
+          <g class="chart-hit" data-tip-title="${escapeHtml(b.fullLabel)}" data-tip-rows="${escapeHtml(rows)}">
+            <rect x="${(baseX - barW - 1.5).toFixed(1)}" y="${(baseY - incH).toFixed(1)}" width="${barW}" height="${incH.toFixed(1)}" rx="3.5" fill="#2f9e6f" />
+            <rect x="${(baseX + 1.5).toFixed(1)}" y="${(baseY - expH).toFixed(1)}" width="${barW}" height="${expH.toFixed(1)}" rx="3.5" fill="#d14d5c" />
+            <text x="${baseX.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.72">${b.label}</text>
+          </g>
+        `;
+      })
+      .join("");
+  }
 
   cashflowBarsChart.innerHTML = `
-    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Ingresos vs gastos por mes">
+    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Flujo de caja mensual">
       <line x1="${padX}" y1="${baseY}" x2="${width - padX}" y2="${baseY}" stroke="currentColor" stroke-opacity="0.18" />
-      ${bars}
+      ${shapes}
     </svg>
   `;
+
+  bindTooltipEvents(cashflowBarsChart);
 }
 
-function renderCategories(categories) {
+function renderCategoriesAndDonut(categories, totalExpense) {
+  clearCategorySelectionBtn.hidden = !selectedCategory;
+
   if (!categories.length) {
+    categoryDonutChart.innerHTML = "";
     categoryBreakdown.innerHTML = `<span class="meta-note">No hay gastos registrados en este periodo.</span>`;
     return;
   }
 
-  const maxAmt = categories[0].amount || 1;
-  categoryBreakdown.innerHTML = categories
-    .slice(0, 8)
+  const topCategories = categories.slice(0, 7);
+  const sumTop = topCategories.reduce((s, c) => s + c.amount, 0) || 1;
+  const activeCatObj = topCategories.find((c) => c.category === selectedCategory) || null;
+
+  const size = 190;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = 64;
+  const circumference = 2 * Math.PI * r;
+  let offset = 0;
+
+  const segments = topCategories
     .map((c) => {
-      const pct = Math.round((c.amount / maxAmt) * 100);
+      const frac = c.amount / sumTop;
+      const len = frac * circumference;
+      const isActive = selectedCategory === c.category;
+      const isDimmed = Boolean(selectedCategory) && !isActive;
+      const pct = totalExpense > 0 ? Math.round((c.amount / totalExpense) * 100) : 0;
+      const rows = JSON.stringify([
+        { label: "Importe", value: formatCurrency(c.amount) },
+        { label: "Peso", value: `${pct}%` },
+      ]);
+      const seg = `
+        <circle
+          class="donut-segment ${isActive ? "is-active" : ""} ${isDimmed ? "is-dimmed" : ""}"
+          data-cat-select="${escapeHtml(c.category)}"
+          data-tip-title="${escapeHtml(c.category)}"
+          data-tip-rows="${escapeHtml(rows)}"
+          cx="${cx}" cy="${cy}" r="${r}"
+          fill="none"
+          stroke="${c.color}"
+          stroke-width="20"
+          stroke-dasharray="${len.toFixed(2)} ${(circumference - len).toFixed(2)}"
+          stroke-dashoffset="${(-offset).toFixed(2)}"
+          transform="rotate(-90 ${cx} ${cy})"
+        />
+      `;
+      offset += len;
+      return seg;
+    })
+    .join("");
+
+  const centerTitle = activeCatObj ? activeCatObj.category : "Total salidas";
+  const centerValue = activeCatObj ? formatCurrency(activeCatObj.amount) : formatCurrency(totalExpense);
+
+  categoryDonutChart.innerHTML = `
+    <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="Distribución de gastos por categoría">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="20" opacity="0.35" />
+      ${segments}
+      <text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-weight="600">${escapeHtml(centerTitle.slice(0, 16))}</text>
+      <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">${escapeHtml(centerValue)}</text>
+    </svg>
+  `;
+
+  const maxAmt = topCategories[0].amount || 1;
+  categoryBreakdown.innerHTML = topCategories
+    .map((c) => {
+      const pct = totalExpense > 0 ? Math.round((c.amount / totalExpense) * 100) : 0;
+      const barPct = Math.round((c.amount / maxAmt) * 100);
+      const isActive = selectedCategory === c.category;
+      const isDimmed = Boolean(selectedCategory) && !isActive;
       return `
-        <div class="cat-item">
+        <div class="cat-item ${isActive ? "is-active" : ""} ${isDimmed ? "is-dimmed" : ""}" data-cat-select="${escapeHtml(c.category)}">
           <div class="cat-top">
-            <strong>${escapeHtml(c.category)}</strong>
+            <span class="cat-label">
+              <span class="cat-swatch" style="background:${c.color};"></span>
+              <strong>${escapeHtml(c.category)}</strong>
+              <span class="cat-pct">${pct}%</span>
+            </span>
             <span>${formatCurrency(c.amount)}</span>
           </div>
           <div class="cat-track">
-            <div class="cat-fill" style="width:${pct}%;"></div>
+            <div class="cat-fill" style="width:${barPct}%; background:${c.color};"></div>
           </div>
         </div>
       `;
     })
     .join("");
+
+  bindTooltipEvents(categoryDonutChart);
+
+  analyticsPanel.querySelectorAll("[data-cat-select]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const cat = el.dataset.catSelect;
+      selectedCategory = selectedCategory === cat ? null : cat;
+      renderCategoriesAndDonut(categories, totalExpense);
+    });
+  });
+}
+
+function renderWeekdayChart(weekdayTotals) {
+  // Reordenar de Lunes (1) a Domingo (0)
+  const ordered = [1, 2, 3, 4, 5, 6, 0].map((dayIdx, i) => ({
+    dayIdx,
+    label: WEEKDAY_LABELS[i],
+    fullLabel: WEEKDAY_FULL[dayIdx],
+    amount: weekdayTotals[dayIdx] || 0,
+  }));
+
+  const maxVal = Math.max(...ordered.map((d) => d.amount), 1);
+  const peak = ordered.reduce((best, item) => (item.amount > best.amount ? item : best), ordered[0]);
+  weekdayPeakReadout.textContent = peak.amount > 0 ? `Pico: ${peak.label}` : "Sin salidas";
+
+  const width = 560;
+  const height = 216;
+  const padX = 24;
+  const padY = 26;
+  const baseY = height - padY;
+  const slotW = (width - padX * 2) / ordered.length;
+  const barW = Math.min(44, slotW * 0.56);
+
+  const bars = ordered
+    .map((d) => {
+      const cx = padX + ordered.indexOf(d) * slotW + slotW / 2;
+      const h = (d.amount / maxVal) * (baseY - padY);
+      const isPeak = d.amount > 0 && d.dayIdx === peak.dayIdx;
+      const rows = JSON.stringify([{ label: "Salidas", value: formatCurrency(d.amount) }]);
+      return `
+        <g class="chart-hit" data-tip-title="${escapeHtml(d.fullLabel)}" data-tip-rows="${escapeHtml(rows)}">
+          <rect
+            x="${(cx - barW / 2).toFixed(1)}"
+            y="${(baseY - h).toFixed(1)}"
+            width="${barW}"
+            height="${Math.max(2, h).toFixed(1)}"
+            rx="6"
+            fill="${isPeak ? "var(--accent)" : "color-mix(in srgb, var(--accent) 42%, var(--border))"}"
+          />
+          <text x="${cx.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="${isPeak ? "700" : "500"}" opacity="${isPeak ? "1" : "0.72"}">${d.label}</text>
+        </g>
+      `;
+    })
+    .join("");
+
+  weekdayChart.innerHTML = `
+    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Gastos por día de la semana">
+      <line x1="${padX}" y1="${baseY}" x2="${width - padX}" y2="${baseY}" stroke="currentColor" stroke-opacity="0.18" />
+      ${bars}
+    </svg>
+  `;
+
+  bindTooltipEvents(weekdayChart);
 }
 
 function renderSwitcher() {
@@ -350,6 +607,8 @@ function renderSwitcher() {
   accountSwitcher.querySelectorAll("[data-account-id]").forEach((btn) => {
     btn.addEventListener("click", () => {
       selectedAccountId = btn.dataset.accountId;
+      selectedBalanceIndex = -1;
+      selectedCategory = null;
       renderAnalytics();
     });
   });
@@ -371,7 +630,8 @@ function renderAnalytics() {
 
   renderBalanceLineChart(ctx.buckets);
   renderCashflowBarsChart(ctx.buckets);
-  renderCategories(ctx.categories);
+  renderCategoriesAndDonut(ctx.categories, ctx.totalExpense);
+  renderWeekdayChart(ctx.weekdayTotals);
 }
 
 function buildElaborateLocalAnalysis(ctx) {
@@ -387,7 +647,6 @@ function buildElaborateLocalAnalysis(ctx) {
   const surplusMonths = ctx.buckets.filter((b) => b.net > 0).length;
   const deficitMonths = ctx.buckets.filter((b) => b.net < 0).length;
 
-  const weekdayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
   let peakDayIdx = 0;
   for (let i = 1; i < ctx.weekdayTotals.length; i++) {
     if (ctx.weekdayTotals[i] > ctx.weekdayTotals[peakDayIdx]) peakDayIdx = i;
@@ -423,7 +682,7 @@ function buildElaborateLocalAnalysis(ctx) {
     `Volumen: <strong>${ctx.periodMovCount}</strong> movimientos registrados; ticket medio de gasto en <strong>${formatCurrency(ctx.avgExpenseTicket)}</strong>.`,
     `Transferencias: <strong>+${formatCurrency(ctx.transferInSum)}</strong> recibidas y <strong>-${formatCurrency(ctx.transferOutSum)}</strong> enviadas.`,
     ctx.totalExpense > 0
-      ? `Día de la semana con mayor carga de salidas: <strong>${weekdayNames[peakDayIdx]}</strong> (${formatCurrency(ctx.weekdayTotals[peakDayIdx])}).`
+      ? `Día de la semana con mayor carga de salidas: <strong>${WEEKDAY_FULL[peakDayIdx]}</strong> (${formatCurrency(ctx.weekdayTotals[peakDayIdx])}).`
       : "Sin patrón semanal de gasto que destacar.",
   ];
 
@@ -458,12 +717,7 @@ function buildElaborateLocalAnalysis(ctx) {
     recommendations.push("Mantén el ritmo actual y revisa el desglose mensual al cierre de cada mes.");
   }
 
-  const healthTone =
-    net >= 0 && ctx.savingsRate >= 15
-      ? "is-good"
-      : net < 0
-      ? "is-warn"
-      : "";
+  const healthTone = net >= 0 && ctx.savingsRate >= 15 ? "is-good" : net < 0 ? "is-warn" : "";
 
   return [
     { title: "Flujo de caja y tendencia", badge: `${ctx.savingsRate}% ahorro`, tone: healthTone, items: cashflowItems },
@@ -494,9 +748,24 @@ document.querySelectorAll("[data-period]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const raw = btn.dataset.period;
     periodMonths = raw === "all" ? "all" : Number(raw);
+    selectedBalanceIndex = -1;
+    selectedCategory = null;
     document.querySelectorAll("[data-period]").forEach((b) => b.classList.toggle("is-active", b === btn));
     renderAnalytics();
   });
+});
+
+document.querySelectorAll("[data-flow-mode]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    flowMode = btn.dataset.flowMode;
+    document.querySelectorAll("[data-flow-mode]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    if (latestContext) renderCashflowBarsChart(latestContext.buckets);
+  });
+});
+
+clearCategorySelectionBtn?.addEventListener("click", () => {
+  selectedCategory = null;
+  if (latestContext) renderCategoriesAndDonut(latestContext.categories, latestContext.totalExpense);
 });
 
 generateAiBtn.addEventListener("click", () => {

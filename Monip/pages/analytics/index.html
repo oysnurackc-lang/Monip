@@ -66,31 +66,65 @@
           <section class="charts-grid">
             <article class="chart-card" style="--stagger:5;">
               <div class="card-head">
-                <h2>Evolución del saldo en el periodo</h2>
-                <span class="meta-note">Ancla en saldo inicial</span>
+                <div>
+                  <h2>Evolución del saldo en el periodo</h2>
+                  <p class="meta-note">Ancla en saldo inicial · Pasa o pulsa un mes</p>
+                </div>
+                <span id="balanceReadout" class="readout-pill">—</span>
               </div>
               <div id="balanceLineChart" class="chart-wrap"></div>
             </article>
 
             <article class="chart-card" style="--stagger:6;">
               <div class="card-head">
-                <h2>Ingresos vs. gastos por mes</h2>
-                <span class="meta-note">Incluye transferencias</span>
+                <div>
+                  <h2>Flujo de caja mensual</h2>
+                  <p class="meta-note">Incluye transferencias</p>
+                </div>
+                <div class="segmented-mini" role="group" aria-label="Vista de flujo de caja">
+                  <button type="button" class="mini-toggle is-active" data-flow-mode="grouped">Agrupado</button>
+                  <button type="button" class="mini-toggle" data-flow-mode="net">Neto</button>
+                </div>
+              </div>
+              <div class="chart-legend" aria-hidden="true">
+                <span class="legend-item"><i class="legend-dot is-inc"></i>Ingresos</span>
+                <span class="legend-item"><i class="legend-dot is-exp"></i>Gastos</span>
               </div>
               <div id="cashflowBarsChart" class="chart-wrap"></div>
             </article>
           </section>
 
-          <section class="bottom-grid">
+          <section class="charts-grid">
             <article class="chart-card" style="--stagger:7;">
               <div class="card-head">
-                <h2>Gastos por categoría</h2>
-                <span class="meta-note">Periodo seleccionado</span>
+                <div>
+                  <h2>Distribución de gastos</h2>
+                  <p class="meta-note">Peso porcentual por categoría</p>
+                </div>
+                <button id="clearCategorySelectionBtn" type="button" class="ghost-btn" hidden>
+                  Ver todas
+                </button>
               </div>
-              <div id="categoryBreakdown" class="category-bars"></div>
+              <div class="donut-layout">
+                <div id="categoryDonutChart" class="donut-wrap"></div>
+                <div id="categoryBreakdown" class="category-bars"></div>
+              </div>
             </article>
 
-            <article class="ai-card" style="--stagger:8;">
+            <article class="chart-card" style="--stagger:8;">
+              <div class="card-head">
+                <div>
+                  <h2>Ritmo por día de la semana</h2>
+                  <p class="meta-note">Salidas acumuladas en el periodo</p>
+                </div>
+                <span id="weekdayPeakReadout" class="readout-pill">—</span>
+              </div>
+              <div id="weekdayChart" class="chart-wrap"></div>
+            </article>
+          </section>
+
+          <section class="bottom-grid">
+            <article class="ai-card" style="--stagger:9;">
               <div class="card-head">
                 <div>
                   <h2>Informe automático de la cuenta</h2>
@@ -114,6 +148,8 @@
         </div>
       </main>
     </div>
+
+    <div id="chartTooltip" class="chart-tooltip" role="tooltip" hidden></div>
 
     <script type="module" src="./analytics.js"></script>
   </body>
