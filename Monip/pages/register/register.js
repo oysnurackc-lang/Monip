@@ -211,6 +211,13 @@ function renderCustomizers() {
   });
 }
 
+function renderFinishSummary() {
+  if (!finishSummary) return;
+  const color = getCardColor(state.colorId);
+  const logo = getCardLogo(state.logoId);
+  finishSummary.innerHTML = items.map((item) => `<span class="finish-chip">${item}</span>`).join("");
+}
+
 function renderCardPreview() {
   const color = getCardColor(state.colorId);
   const logo = getCardLogo(state.logoId);
@@ -229,7 +236,7 @@ function renderCardPreview() {
     card.querySelector("[data-card-birth]").textContent = birthText;
   });
 
-  
+  renderFinishSummary();
 }
 
 function syncStepUI() {

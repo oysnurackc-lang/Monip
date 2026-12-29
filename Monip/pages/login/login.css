@@ -1,9 +1,57 @@
+:root {
+  --na-bg: #f6f7fb;
+  --na-surface: #ffffff;
+  --na-surface-soft: #f2f4f8;
+  --na-border: rgba(17, 24, 39, 0.1);
+  --na-text: #0f172a;
+  --na-muted: #5b6475;
+  --na-blue: #2563eb;
+  --na-blue-soft: rgba(37, 99, 235, 0.1);
+  --na-cta-bg: #111318;
+  --na-cta-fg: #ffffff;
+  --na-glow: radial-gradient(
+    ellipse 620px 420px at 8% 4%,
+    rgba(99, 132, 255, 0.14),
+    transparent 68%
+  );
+  --na-shadow: 0 24px 60px -32px rgba(15, 23, 42, 0.16);
+}
+
+:root[data-theme="dark"] {
+  --na-bg: #0c0f15;
+  --na-surface: #131720;
+  --na-surface-soft: #191e2a;
+  --na-border: rgba(255, 255, 255, 0.1);
+  --na-text: #f3f6fb;
+  --na-muted: #9aa3b5;
+  --na-blue: #4f86ff;
+  --na-blue-soft: rgba(79, 134, 255, 0.16);
+  --na-cta-bg: #f3f6fb;
+  --na-cta-fg: #0f172a;
+  --na-glow: radial-gradient(
+    ellipse 620px 420px at 8% 4%,
+    rgba(79, 134, 255, 0.14),
+    transparent 70%
+  );
+  --na-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.65);
+}
+
+body {
+  margin: 0;
+  background: var(--na-glow), var(--na-bg);
+  color: var(--na-text);
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
 .login-shell {
   min-height: 100dvh;
   width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  padding: clamp(18px, 3vw, 36px) clamp(20px, 4vw, 56px);
+  padding: clamp(18px, 3vw, 36px) clamp(20px, 4.5vw, 56px);
 }
 
 .login-topbar {
@@ -17,41 +65,48 @@
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  color: var(--text);
+  gap: 11px;
+  color: var(--na-text);
   text-decoration: none;
   font-weight: 600;
-  font-size: 0.98rem;
+  font-size: 1rem;
+  letter-spacing: -0.015em;
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: 1px solid var(--border);
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--na-surface);
+  color: var(--na-blue);
+  border: 1px solid var(--na-border);
   display: grid;
   place-items: center;
+}
+
+.brand-mark .icon-line {
+  width: 18px;
+  height: 18px;
 }
 
 .theme-toggle {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
+  border-radius: 11px;
+  border: 1px solid var(--na-border);
+  background: var(--na-surface);
+  color: var(--na-text);
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
 }
 
 .theme-toggle:hover {
-  background: var(--surface-elevated);
-  border-color: var(--accent);
+  background: var(--na-surface-soft);
+  border-color: rgba(37, 99, 235, 0.35);
+  transform: translateY(-1px);
 }
 
 .theme-toggle:active {
@@ -63,7 +118,7 @@
 .eye-btn:focus-visible,
 .link-btn:focus-visible {
   outline: none;
-  box-shadow: var(--focus-ring);
+  box-shadow: 0 0 0 3px var(--na-blue-soft);
 }
 
 /* En modo claro muestra el sol; en modo oscuro muestra la luna */
@@ -93,43 +148,60 @@
 
 .login-card {
   width: 100%;
-  max-width: min(100%, 540px);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: clamp(30px, 5vw, 48px) clamp(24px, 5vw, 44px);
-  box-shadow: var(--shadow);
+  max-width: min(100%, 520px);
+  background: var(--na-surface);
+  border: 1px solid var(--na-border);
+  border-radius: 20px;
+  padding: clamp(30px, 5vw, 46px) clamp(24px, 5vw, 42px);
+  box-shadow: var(--na-shadow);
+  animation: cardEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .card-glyph {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   margin-bottom: 20px;
-  border-radius: 15px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-radius: 13px;
+  background: var(--na-blue-soft);
+  color: var(--na-blue);
+  border: 1px solid rgba(37, 99, 235, 0.22);
   display: grid;
   place-items: center;
 }
 
 .card-glyph .icon-line {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 
 h1 {
   margin: 0 0 8px;
-  font-size: clamp(1.55rem, 2.6vw, 2rem);
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  font-weight: 650;
+  font-size: clamp(1.7rem, 2.8vw, 2.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+.title-accent {
+  color: var(--na-blue);
 }
 
 .subtitle {
   margin: 0 0 26px;
-  color: var(--text-muted);
-  font-size: 0.95rem;
-  line-height: 1.55;
+  color: var(--na-muted);
+  font-size: 0.96rem;
+  line-height: 1.58;
 }
 
 .form-stack {
@@ -160,7 +232,7 @@ h1 {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--accent);
+  color: var(--na-blue);
   font: inherit;
   font-size: 0.84rem;
   font-weight: 550;
@@ -186,12 +258,13 @@ h1 {
   width: 100%;
   min-height: 48px;
   padding: 11px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
-  color: var(--text);
+  border-radius: 11px;
+  border: 1px solid var(--na-border);
+  background: var(--na-surface-soft);
+  color: var(--na-text);
   font: inherit;
   font-size: 0.96rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
 .input-wrap input {
@@ -200,8 +273,9 @@ h1 {
 
 .field input:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
+  background: var(--na-surface);
+  border-color: var(--na-blue);
+  box-shadow: 0 0 0 3px var(--na-blue-soft);
 }
 
 .eye-btn {
@@ -211,7 +285,7 @@ h1 {
   height: 34px;
   border: none;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--na-muted);
   border-radius: 8px;
   display: grid;
   place-items: center;
@@ -219,8 +293,8 @@ h1 {
 }
 
 .eye-btn:hover {
-  color: var(--text);
-  background: var(--accent-soft);
+  color: var(--na-text);
+  background: var(--na-surface);
 }
 
 .field-error {
@@ -235,19 +309,23 @@ h1 {
 
 .btn {
   width: 100%;
-  min-height: 50px;
+  min-height: 48px;
   margin-top: 6px;
   padding: 12px 20px;
-  border-radius: var(--radius-md);
+  border-radius: 11px;
   font: inherit;
-  font-size: 0.98rem;
-  font-weight: 550;
+  font-size: 0.96rem;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   cursor: pointer;
-  transition: transform 0.12s ease, filter 0.2s ease, opacity 0.2s ease;
+  transition: transform 0.14s ease, opacity 0.18s ease;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 .btn:active {
@@ -255,24 +333,24 @@ h1 {
 }
 
 .btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .btn-primary {
   border: 1px solid transparent;
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--na-cta-bg);
+  color: var(--na-cta-fg);
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
+  opacity: 0.92;
 }
 
 .status-banner {
   margin-top: 18px;
   padding: 12px 15px;
-  border-radius: var(--radius-md);
+  border-radius: 11px;
   font-size: 0.9rem;
   line-height: 1.45;
   text-align: center;
@@ -289,27 +367,28 @@ h1 {
 }
 
 .status-banner.is-ok {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: 1px solid var(--accent);
+  background: var(--na-blue-soft);
+  color: var(--na-blue);
+  border: 1px solid rgba(37, 99, 235, 0.35);
 }
 
 .card-footer-links {
   margin-top: 22px;
   padding-top: 18px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--na-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
   font-size: 0.88rem;
-  color: var(--text-muted);
+  color: var(--na-muted);
 }
 
 .card-footer-links a {
-  color: var(--accent);
+  color: var(--na-blue);
   text-decoration: none;
-  font-weight: 550;
+  font-weight: 600;
 }
 
 .card-footer-links a:hover {
@@ -322,7 +401,21 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: var(--text-muted);
+  color: var(--na-muted);
   font-size: 0.84rem;
   padding-top: 12px;
+}
+
+.login-footer .icon-line {
+  width: 16px;
+  height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-card,
+  .theme-toggle,
+  .btn {
+    animation: none;
+    transition: none;
+  }
 }

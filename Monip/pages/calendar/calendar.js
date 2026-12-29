@@ -309,6 +309,13 @@ backToMonthsBtn.addEventListener("click", () => {
   renderAll();
 });
 
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && calendarView === "month") {
+    calendarView = "year";
+    renderAll();
+  }
+});
+
 prevYearBtn.addEventListener("click", () => stepPeriod(-1));
 nextYearBtn.addEventListener("click", () => stepPeriod(1));
 

@@ -194,7 +194,7 @@ function renderAll() {
   }
 
   movementsList.innerHTML = filtered
-    .map((m) => {
+    .map((m, idx) => {
       const isPositive = m.type === "income" || m.type === "transfer_in";
       const sign = isPositive ? "+" : "-";
       const typeLabel =
@@ -205,7 +205,7 @@ function renderAll() {
             : "Transferencia";
 
       return `
-        <article class="movement-item" data-mov-id="${m.id}">
+        <article class="movement-item" data-mov-id="${m.id}" style="--stagger:${idx};">
           <div class="movement-main">
             <div class="movement-top">
               <span class="movement-cat">${m.category || typeLabel}</span>
@@ -340,6 +340,19 @@ confirmDeleteBtn?.addEventListener("click", async () => {
     if (deleteModal) deleteModal.hidden = true;
   })
 );
+
+editModal?.addEventListener("click", (e) => {
+  if (e.target === editModal) editModal.hidden = true;
+});
+deleteModal?.addEventListener("click", (e) => {
+  if (e.target === deleteModal) deleteModal.hidden = true;
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (!deleteModal?.hidden) deleteModal.hidden = true;
+  else if (!editModal?.hidden) editModal.hidden = true;
+});
 
 backToAccountBtn?.addEventListener("click", () => {
   window.location.href = `../account/index.html?id=${encodeURIComponent(accountId)}`;

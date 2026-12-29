@@ -8,10 +8,12 @@ export function getPreferredTheme() {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-export function applyTheme(theme) {
+export function applyTheme(theme, { persist = true } = {}) {
   const normalized = theme === "dark" ? "dark" : "light";
   document.documentElement.setAttribute("data-theme", normalized);
-  localStorage.setItem(STORAGE_KEY, normalized);
+  if (persist) {
+    localStorage.setItem(STORAGE_KEY, normalized);
+  }
   document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: normalized } }));
   return normalized;
 }
@@ -22,14 +24,14 @@ export function toggleTheme() {
 }
 
 export function initTheme() {
+  const saved = localStorage.getItem(STORAGE_KEY);
   const initial = getPreferredTheme();
-  applyTheme(initial);
+  applyTheme(initial, { persist: saved === "light" || saved === "dark" });
 
   // Si el usuario cambia el tema en otra pantalla/pestaña, se actualiza aquí también
   window.addEventListener("storage", (event) => {
     if (event.key === STORAGE_KEY && (event.newValue === "light" || event.newValue === "dark")) {
-      document.documentElement.setAttribute("data-theme", event.newValue);
-      document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: event.newValue } }));
+      applyTheme(event.newValue, { persist: false });
     }
   });
 }

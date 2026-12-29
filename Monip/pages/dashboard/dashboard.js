@@ -331,8 +331,9 @@ function renderAccounts(accountsObj) {
       const expensePct = Math.round((expense / maxVal) * 100);
 
       const netTone = net > 0 ? "is-gain" : net < 0 ? "is-loss" : "is-neutral";
-      const netLabel = net > 0 ? "Ganancia del mes" : net < 0 ? "Pérdida del mes" : "Sin cambios";
+      const netLabel = net > 0 ? "Balance neto del mes" : net < 0 ? "Desviación del mes" : "Sin cambios";
       const netFormatted = `${net > 0 ? "+" : ""}${formatCurrency(net)}`;
+      const barDelay = `${Math.min(index * 70 + 140, 420)}ms`;
 
       return `
         <article class="account-row" data-account-id="${id}" style="--stagger:${index};">
@@ -365,18 +366,21 @@ function renderAccounts(accountsObj) {
             </div>
 
             <div class="month-chart">
-              <div class="month-chart-title">Mes actual</div>
+              <div class="month-chart-title">
+                <span>Flujo mensual</span>
+                <span>${p.banco ? p.banco.toUpperCase() : "RESUMEN"}</span>
+              </div>
               <div class="bar-row">
                 <span>Ingresos</span>
                 <div class="bar-track">
-                  <div class="bar-fill is-income" style="width:${incomePct}%;"></div>
+                  <div class="bar-fill is-income" style="width:${incomePct}%; animation-delay:${barDelay};"></div>
                 </div>
                 <span class="bar-amount">${formatCurrency(income)}</span>
               </div>
               <div class="bar-row">
                 <span>Gastos</span>
                 <div class="bar-track">
-                  <div class="bar-fill is-expense" style="width:${expensePct}%;"></div>
+                  <div class="bar-fill is-expense" style="width:${expensePct}%; animation-delay:${barDelay};"></div>
                 </div>
                 <span class="bar-amount">${formatCurrency(expense)}</span>
               </div>

@@ -41,11 +41,10 @@ export function mountAppShell(activeId) {
 
   sidebar.innerHTML = `
     <div class="sidebar-top">
-      <a class="sidebar-brand" href="../dashboard/index.html" title="Casa & Cuentas" aria-label="Casa & Cuentas">
+      <a class="sidebar-brand" href="../dashboard/index.html" title="Cuentas & Finanzas" aria-label="Cuentas & Finanzas">
         <svg class="icon-line" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="6" width="18" height="12" rx="2.5" />
           <path d="M3 10.5h18" />
-          <circle cx="16.5" cy="14.5" r="1" />
         </svg>
       </a>
 

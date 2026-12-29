@@ -8,14 +8,14 @@ import { ref, get } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-dat
 mountAppShell("analytics");
 
 const CATEGORY_PALETTE = [
-  "#34b38a",
-  "#2f9e6f",
-  "#4c9aff",
-  "#e09f3e",
-  "#d14d5c",
-  "#9b5de5",
-  "#00bbf9",
-  "#8d99ae",
+  "#2563eb",
+  "#4f86ff",
+  "#0ea5e9",
+  "#3b82f6",
+  "#6366f1",
+  "#64748b",
+  "#0284c7",
+  "#94a3b8",
 ];
 
 const WEEKDAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -247,7 +247,7 @@ function renderBalanceLineChart(buckets) {
   const zeroY = baseY - ((0 - minVal) / span) * (baseY - padY);
   const zeroLine =
     minVal < 0 && maxVal > 0
-      ? `<line x1="${padX}" y1="${zeroY.toFixed(1)}" x2="${width - padX}" y2="${zeroY.toFixed(1)}" stroke="#d14d5c" stroke-opacity="0.45" stroke-dasharray="4 4" />`
+      ? `<line x1="${padX}" y1="${zeroY.toFixed(1)}" x2="${width - padX}" y2="${zeroY.toFixed(1)}" stroke="#64748b" stroke-opacity="0.45" stroke-dasharray="4 4" />`
       : "";
 
   const guideLines = points
@@ -261,8 +261,8 @@ function renderBalanceLineChart(buckets) {
       return `
         <g class="chart-hit" data-balance-idx="${p.idx}" data-tip-title="${escapeHtml(p.bucket.fullLabel)}" data-tip-rows="${escapeHtml(rows)}">
           <line x1="${p.x.toFixed(1)}" y1="${padY - 8}" x2="${p.x.toFixed(1)}" y2="${baseY}" stroke="currentColor" stroke-opacity="${isSelected ? "0.28" : "0.06"}" stroke-dasharray="${isSelected ? "0" : "3 4"}" />
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSelected ? "9" : "6"}" fill="var(--accent)" opacity="${isSelected ? "0.26" : "0.14"}" />
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSelected ? "4.8" : "3.6"}" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5" />
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSelected ? "9" : "6"}" fill="var(--na-blue)" opacity="${isSelected ? "0.26" : "0.14"}" />
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSelected ? "4.8" : "3.6"}" fill="var(--na-blue)" stroke="var(--na-surface)" stroke-width="1.5" />
           <rect x="${(p.x - 18).toFixed(1)}" y="0" width="36" height="${height}" fill="transparent" />
         </g>
       `;
@@ -280,14 +280,14 @@ function renderBalanceLineChart(buckets) {
     <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Evolución del saldo">
       <defs>
         <linearGradient id="balanceAreaGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.3" />
-          <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.0" />
+          <stop offset="0%" stop-color="var(--na-blue)" stop-opacity="0.3" />
+          <stop offset="100%" stop-color="var(--na-blue)" stop-opacity="0.0" />
         </linearGradient>
       </defs>
       <line x1="${padX}" y1="${baseY}" x2="${width - padX}" y2="${baseY}" stroke="currentColor" stroke-opacity="0.18" />
       ${zeroLine}
       <polygon points="${areaPoints}" fill="url(#balanceAreaGrad)" />
-      <polyline fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="${polyline}" />
+      <polyline fill="none" stroke="var(--na-blue)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="${polyline}" />
       ${guideLines}
       ${labels}
     </svg>
@@ -328,7 +328,7 @@ function renderCashflowBarsChart(buckets) {
         const h = (Math.abs(b.net) / maxAbs) * halfH;
         const isPos = b.net >= 0;
         const y = isPos ? midY - h : midY;
-        const color = isPos ? "#2f9e6f" : "#d14d5c";
+        const color = isPos ? "#2563eb" : "#64748b";
         const rows = JSON.stringify([
           { label: "Neto", value: `${isPos ? "+" : ""}${formatCurrency(b.net)}` },
           { label: "Ingresos", value: formatCurrency(b.income) },
@@ -362,8 +362,8 @@ function renderCashflowBarsChart(buckets) {
         ]);
         return `
           <g class="chart-hit" data-tip-title="${escapeHtml(b.fullLabel)}" data-tip-rows="${escapeHtml(rows)}">
-            <rect x="${(baseX - barW - 1.5).toFixed(1)}" y="${(baseY - incH).toFixed(1)}" width="${barW}" height="${incH.toFixed(1)}" rx="3.5" fill="#2f9e6f" />
-            <rect x="${(baseX + 1.5).toFixed(1)}" y="${(baseY - expH).toFixed(1)}" width="${barW}" height="${expH.toFixed(1)}" rx="3.5" fill="#d14d5c" />
+            <rect x="${(baseX - barW - 1.5).toFixed(1)}" y="${(baseY - incH).toFixed(1)}" width="${barW}" height="${incH.toFixed(1)}" rx="3.5" fill="#2563eb" />
+            <rect x="${(baseX + 1.5).toFixed(1)}" y="${(baseY - expH).toFixed(1)}" width="${barW}" height="${expH.toFixed(1)}" rx="3.5" fill="#64748b" />
             <text x="${baseX.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.72">${b.label}</text>
           </g>
         `;
@@ -437,10 +437,10 @@ function renderCategoriesAndDonut(categories, totalExpense) {
 
   categoryDonutChart.innerHTML = `
     <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="Distribución de gastos por categoría">
-      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="20" opacity="0.35" />
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--na-border)" stroke-width="20" opacity="0.35" />
       ${segments}
-      <text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-weight="600">${escapeHtml(centerTitle.slice(0, 16))}</text>
-      <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">${escapeHtml(centerValue)}</text>
+      <text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="var(--na-muted)" font-size="10.5" font-weight="600">${escapeHtml(centerTitle.slice(0, 16))}</text>
+      <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--na-text)" font-size="13" font-weight="700">${escapeHtml(centerValue)}</text>
     </svg>
   `;
 
@@ -514,7 +514,7 @@ function renderWeekdayChart(weekdayTotals) {
             width="${barW}"
             height="${Math.max(2, h).toFixed(1)}"
             rx="6"
-            fill="${isPeak ? "var(--accent)" : "color-mix(in srgb, var(--accent) 42%, var(--border))"}"
+            fill="${isPeak ? "var(--na-blue)" : "rgba(37, 99, 235, 0.28)"}"
           />
           <text x="${cx.toFixed(1)}" y="${height - 4}" text-anchor="middle" fill="currentColor" font-size="11" font-weight="${isPeak ? "700" : "500"}" opacity="${isPeak ? "1" : "0.72"}">${d.label}</text>
         </g>

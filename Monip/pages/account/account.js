@@ -272,7 +272,7 @@ function renderAccountDetail() {
 
   if (heroBalance) heroBalance.textContent = formatCurrency(tl.currentBalance);
   if (heroAnchorNote) {
-    heroAnchorNote.textContent = "";
+    heroAnchorNote.textContent = p.banco ? p.banco.toUpperCase() : "";
   }
 
   const maxBar = Math.max(currentMonth.income, currentMonth.expense, 1);
@@ -280,6 +280,11 @@ function renderAccountDetail() {
   if (heroExpenseBar) heroExpenseBar.style.width = `${Math.round((currentMonth.expense / maxBar) * 100)}%`;
   if (heroIncomeVal) heroIncomeVal.textContent = formatCurrency(currentMonth.income);
   if (heroExpenseVal) heroExpenseVal.textContent = formatCurrency(currentMonth.expense);
+
+  if (openTransferBtn) {
+    const hasTargets = Object.keys(accountsMap).some((id) => id !== currentAccountId);
+    openTransferBtn.disabled = !hasTargets;
+  }
 
   if (monthsList) {
     monthsList.innerHTML = (tl.months || [])
@@ -501,6 +506,19 @@ saveTrBtn?.addEventListener("click", async () => {
 [closeTrModalBtn, cancelTrBtn].forEach((b) =>
   b?.addEventListener("click", () => (transferModal.hidden = true))
 );
+
+movementModal?.addEventListener("click", (e) => {
+  if (e.target === movementModal) movementModal.hidden = true;
+});
+transferModal?.addEventListener("click", (e) => {
+  if (e.target === transferModal) transferModal.hidden = true;
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (!transferModal?.hidden) transferModal.hidden = true;
+  else if (!movementModal?.hidden) movementModal.hidden = true;
+});
 
 hydrateCardFromTransitionSnapshot();
 

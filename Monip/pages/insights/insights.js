@@ -442,7 +442,7 @@ function renderForecastChart(snap) {
       : [{ label: "Saldo del mes", value: fmtEur(p.val) }];
     return `
       <g data-tip-title="${esc(p.full)}" data-tip-rows="${esc(JSON.stringify(rows))}" style="cursor:pointer;">
-        <circle cx="${xOf(p.idx).toFixed(1)}" cy="${yOf(p.val).toFixed(1)}" r="4.5" fill="${p.kind === "proj" ? "#4c9aff" : "var(--accent)"}" />
+        <circle cx="${xOf(p.idx).toFixed(1)}" cy="${yOf(p.val).toFixed(1)}" r="4.5" fill="var(--na-blue)" />
         <rect x="${(xOf(p.idx) - 14).toFixed(1)}" y="0" width="28" height="${h}" fill="transparent" />
       </g>
     `;
@@ -456,9 +456,9 @@ function renderForecastChart(snap) {
     <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Previsión de saldo">
       <line x1="${px}" y1="${baseY}" x2="${w - px}" y2="${baseY}" stroke="currentColor" stroke-opacity="0.18" />
       <line x1="${splitX.toFixed(1)}" y1="${py - 8}" x2="${splitX.toFixed(1)}" y2="${baseY}" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="4 4" />
-      <polygon points="${bandPoly}" fill="#4c9aff" fill-opacity="0.16" />
-      <polyline fill="none" stroke="var(--accent)" stroke-width="2.6" points="${histLine}" />
-      <polyline fill="none" stroke="#4c9aff" stroke-width="2.6" stroke-dasharray="6 4" points="${projLine}" />
+      <polygon points="${bandPoly}" fill="var(--na-blue)" fill-opacity="0.16" />
+      <polyline fill="none" stroke="var(--na-cta-bg)" stroke-width="2.4" points="${histLine}" />
+      <polyline fill="none" stroke="var(--na-blue)" stroke-width="2.6" stroke-dasharray="6 4" points="${projLine}" />
       ${hits}
       ${labels}
     </svg>
@@ -476,7 +476,7 @@ function renderSeasonalityChart(snap) {
   const bars = snap.seasonality.map((s, i) => {
     const cx = px + i * slotW + slotW / 2;
     const bh = (s.indexPct / maxPct) * (baseY - py);
-    const color = s.indexPct > 115 ? "#d14d5c" : s.indexPct < 85 ? "#2f9e6f" : "var(--accent)";
+    const color = s.indexPct > 115 ? "#64748b" : s.indexPct < 85 ? "#60a5fa" : "var(--na-blue)";
     const rows = JSON.stringify([
       { label: "Peso vs media", value: `${s.indexPct}%` },
       { label: "Gasto medio", value: fmtEur(s.avgExpense) },
@@ -565,7 +565,7 @@ function renderSimulator(snap) {
     <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Simulación de escenarios">
       <line x1="${px}" y1="${baseY}" x2="${w - px}" y2="${baseY}" stroke="currentColor" stroke-opacity="0.18" />
       <polyline fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-dasharray="5 4" stroke-width="2" points="${pBase}" />
-      <polyline fill="none" stroke="var(--accent)" stroke-width="2.8" points="${pSim}" />
+      <polyline fill="none" stroke="var(--na-blue)" stroke-width="2.8" points="${pSim}" />
     </svg>
   `;
 

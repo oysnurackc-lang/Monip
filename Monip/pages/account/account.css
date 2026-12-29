@@ -1,3 +1,52 @@
+:root {
+  --na-bg: #f6f7fb;
+  --na-surface: #ffffff;
+  --na-surface-soft: #f2f4f8;
+  --na-border: rgba(17, 24, 39, 0.09);
+  --na-text: #0f172a;
+  --na-muted: #5b6475;
+  --na-blue: #2563eb;
+  --na-blue-soft: rgba(37, 99, 235, 0.1);
+  --na-income-grad: linear-gradient(90deg, #3b82f6, #2563eb);
+  --na-expense-grad: linear-gradient(90deg, #94a3b8, #475569);
+  --na-cta-bg: #111318;
+  --na-cta-fg: #ffffff;
+  --na-glow: radial-gradient(
+    ellipse 620px 420px at 8% 4%,
+    rgba(99, 132, 255, 0.14),
+    transparent 68%
+  );
+  --na-shadow: 0 20px 48px -32px rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="dark"] {
+  --na-bg: #0c0f15;
+  --na-surface: #131720;
+  --na-surface-soft: #191e2a;
+  --na-border: rgba(255, 255, 255, 0.09);
+  --na-text: #f3f6fb;
+  --na-muted: #9aa3b5;
+  --na-blue: #4f86ff;
+  --na-blue-soft: rgba(79, 134, 255, 0.16);
+  --na-income-grad: linear-gradient(90deg, #60a5fa, #3b82f6);
+  --na-expense-grad: linear-gradient(90deg, #64748b, #94a3b8);
+  --na-cta-bg: #f3f6fb;
+  --na-cta-fg: #0f172a;
+  --na-glow: radial-gradient(
+    ellipse 620px 420px at 8% 4%,
+    rgba(79, 134, 255, 0.14),
+    transparent 70%
+  );
+  --na-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.65);
+}
+
+body {
+  background: var(--na-glow), var(--na-bg);
+  color: var(--na-text);
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
 @view-transition {
   navigation: auto;
 }
@@ -54,10 +103,10 @@ html.is-leaving-to-account .app-content {
   flex: 0 0 auto;
   min-width: 176px;
   padding: 10px 14px;
-  border-radius: 15px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
+  border-radius: 14px;
+  border: 1px solid var(--na-border);
+  background: var(--na-surface);
+  color: var(--na-text);
   text-decoration: none;
   display: flex;
   align-items: center;
@@ -65,20 +114,19 @@ html.is-leaving-to-account .app-content {
   transition:
     transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.18s ease,
-    box-shadow 0.18s ease,
     background-color 0.18s ease;
 }
 
 .mini-account-pill:hover {
   transform: translateY(-2px);
-  border-color: var(--accent);
-  background: var(--surface-elevated);
+  border-color: rgba(37, 99, 235, 0.35);
+  background: var(--na-surface-soft);
 }
 
 .mini-account-pill.is-active {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface));
-  box-shadow: var(--focus-ring);
+  border-color: var(--na-blue);
+  background: var(--na-blue-soft);
+  box-shadow: 0 0 0 3px var(--na-blue-soft);
 }
 
 .mini-swatch {
@@ -105,45 +153,23 @@ html.is-leaving-to-account .app-content {
 
 .mini-balance {
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: var(--na-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .hero-account-panel {
   position: relative;
   overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius-lg) + 4px);
+  background: var(--na-surface);
+  border: 1px solid var(--na-border);
+  border-radius: 22px;
   padding: clamp(20px, 3vw, 30px);
-  box-shadow: var(--shadow);
+  box-shadow: var(--na-shadow);
   display: grid;
-  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
   gap: clamp(18px, 3vw, 34px);
   align-items: center;
   animation: panelRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.hero-account-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--accent) 65%, transparent),
-    transparent
-  );
-  opacity: 0.85;
-  pointer-events: none;
-}
-
-:root[data-theme="dark"] .hero-account-panel {
-  background:
-    radial-gradient(640px 220px at 18% 0%, rgba(56, 196, 151, 0.08), transparent 68%),
-    var(--surface);
-  box-shadow: var(--shadow), var(--surface-glow, 0 0 0 0 transparent);
 }
 
 @media (max-width: 860px) {
@@ -172,14 +198,13 @@ html.is-leaving-to-account .app-content {
     linear-gradient(135deg, var(--card-bg), color-mix(in srgb, var(--card-bg) 72%, #000000));
   color: var(--card-fg);
   border: 1px solid var(--card-border);
-  box-shadow: 0 20px 38px -20px rgba(0, 0, 0, 0.56);
+  box-shadow: 0 20px 38px -20px rgba(15, 23, 42, 0.48);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   transition:
     transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.24s ease,
-    border-color 0.24s ease;
+    box-shadow 0.24s ease;
 }
 
 .account-card::after {
@@ -199,7 +224,7 @@ html.is-leaving-to-account .app-content {
 
 .account-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 26px 46px -20px rgba(0, 0, 0, 0.66);
+  box-shadow: 0 26px 46px -20px rgba(15, 23, 42, 0.58);
 }
 
 .account-card:hover::after {
@@ -298,22 +323,22 @@ html.is-leaving-to-account .app-content {
 .balance-value {
   font-size: clamp(1.7rem, 2.8vw, 2.35rem);
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
 
 .anchor-note {
-  font-size: 0.82rem;
-  color: var(--text-muted);
+  font-size: 0.84rem;
+  color: var(--na-muted);
 }
 
 .month-chart {
   display: grid;
   gap: 11px;
   padding: 16px 18px;
-  border-radius: var(--radius-md);
-  background: var(--surface-elevated);
-  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--na-surface-soft);
+  border: 1px solid var(--na-border);
 }
 
 .bar-row {
@@ -324,10 +349,15 @@ html.is-leaving-to-account .app-content {
   font-size: 0.88rem;
 }
 
+.bar-row > span:first-child {
+  color: var(--na-muted);
+  font-weight: 550;
+}
+
 .bar-track {
-  height: 10px;
+  height: 8px;
   border-radius: 999px;
-  background: var(--border);
+  background: rgba(148, 163, 184, 0.2);
   overflow: hidden;
 }
 
@@ -337,8 +367,8 @@ html.is-leaving-to-account .app-content {
   transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.bar-fill.is-income { background: linear-gradient(90deg, #24825a, #38c497); }
-.bar-fill.is-expense { background: linear-gradient(90deg, #b83b4a, #e25a6a); }
+.bar-fill.is-income { background: var(--na-income-grad); }
+.bar-fill.is-expense { background: var(--na-expense-grad); }
 .bar-amount { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Dos columnas inferiores */
@@ -356,11 +386,11 @@ html.is-leaving-to-account .app-content {
 }
 
 .panel-box {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  background: var(--na-surface);
+  border: 1px solid var(--na-border);
+  border-radius: 20px;
   padding: 22px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--na-shadow);
   display: grid;
   gap: 14px;
   align-content: start;
@@ -369,7 +399,9 @@ html.is-leaving-to-account .app-content {
 
 .panel-box h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+  font-weight: 650;
 }
 
 .panel-head {
@@ -388,11 +420,11 @@ html.is-leaving-to-account .app-content {
 
 .period-pill {
   min-height: 30px;
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
-  color: var(--text-muted);
+  border: 1px solid var(--na-border);
+  background: var(--na-surface-soft);
+  color: var(--na-muted);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 600;
@@ -401,21 +433,21 @@ html.is-leaving-to-account .app-content {
 }
 
 .period-pill:hover {
-  border-color: var(--accent);
-  color: var(--text);
+  border-color: rgba(37, 99, 235, 0.35);
+  color: var(--na-text);
 }
 
 .period-pill.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-color: rgba(37, 99, 235, 0.38);
+  background: var(--na-blue-soft);
+  color: var(--na-blue);
 }
 
 .month-card {
   padding: 14px 16px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
+  border-radius: 14px;
+  border: 1px solid var(--na-border);
+  background: var(--na-surface-soft);
   display: grid;
   gap: 8px;
   animation: itemEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
@@ -425,8 +457,8 @@ html.is-leaving-to-account .app-content {
 
 .month-card:hover {
   transform: translateY(-2px);
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface-elevated));
+  border-color: rgba(37, 99, 235, 0.35);
+  background: var(--na-surface);
 }
 
 .month-card-top {
@@ -436,24 +468,32 @@ html.is-leaving-to-account .app-content {
   font-weight: 600;
 }
 
+.month-card-top span:last-child {
+  font-size: 0.76rem;
+  color: var(--na-blue);
+  background: var(--na-blue-soft);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
 .month-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px 14px;
   font-size: 0.86rem;
-  color: var(--text-muted);
+  color: var(--na-muted);
 }
 
 .month-stats strong {
-  color: var(--text);
+  color: var(--na-text);
   font-variant-numeric: tabular-nums;
 }
 
 .category-row {
   padding: 13px 15px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
+  border-radius: 14px;
+  border: 1px solid var(--na-border);
+  background: var(--na-surface-soft);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -466,13 +506,14 @@ html.is-leaving-to-account .app-content {
 
 .category-row:hover {
   transform: translateY(-2px);
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: rgba(37, 99, 235, 0.38);
+  background: var(--na-blue-soft);
 }
 
 .category-amounts {
   text-align: right;
   font-size: 0.86rem;
+  color: var(--na-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -488,32 +529,42 @@ html.is-leaving-to-account .app-content {
 }
 
 .fab-btn {
-  width: 56px;
-  height: 56px;
+  width: 54px;
+  height: 54px;
   border-radius: 999px;
   border: 1px solid transparent;
-  background: var(--accent);
-  color: var(--accent-contrast);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+  background: var(--na-cta-bg);
+  color: var(--na-cta-fg);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.24);
   display: grid;
   place-items: center;
   cursor: pointer;
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
-.fab-btn:hover {
+.fab-btn:hover:not(:disabled) {
   transform: translateY(-3px) scale(1.03);
-  box-shadow: 0 20px 36px rgba(0, 0, 0, 0.34);
+  box-shadow: 0 20px 36px rgba(15, 23, 42, 0.32);
 }
 
-.fab-btn:active {
+.fab-btn:active:not(:disabled) {
   transform: scale(0.96);
 }
 
+.fab-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .fab-btn.is-secondary {
-  background: var(--surface);
-  color: var(--text);
-  border-color: var(--border);
+  background: var(--na-surface);
+  color: var(--na-text);
+  border-color: var(--na-border);
+}
+
+.fab-btn.is-secondary:hover:not(:disabled) {
+  border-color: rgba(37, 99, 235, 0.38);
+  color: var(--na-blue);
 }
 
 /* Modales */
@@ -521,7 +572,7 @@ html.is-leaving-to-account .app-content {
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(7, 10, 13, 0.64);
+  background: rgba(15, 23, 42, 0.52);
   backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
@@ -531,11 +582,11 @@ html.is-leaving-to-account .app-content {
 .modal-panel {
   width: 100%;
   max-width: 480px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  background: var(--na-surface);
+  border: 1px solid var(--na-border);
+  border-radius: 22px;
   padding: 24px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--na-shadow);
   display: grid;
   gap: 16px;
   animation: modalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -547,18 +598,28 @@ html.is-leaving-to-account .app-content {
   align-items: center;
 }
 
-.modal-header h2 { margin: 0; font-size: 1.2rem; }
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.22rem;
+  letter-spacing: -0.02em;
+}
 
 .modal-close {
   width: 34px;
   height: 34px;
-  border-radius: 9px;
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
-  color: var(--text);
+  border-radius: 10px;
+  border: 1px solid var(--na-border);
+  background: var(--na-surface-soft);
+  color: var(--na-text);
   display: grid;
   place-items: center;
   cursor: pointer;
+}
+
+.modal-close:hover {
+  border-color: var(--na-blue);
+  background: var(--na-blue-soft);
+  color: var(--na-blue);
 }
 
 .form-stack { display: grid; gap: 14px; }
@@ -570,20 +631,21 @@ html.is-leaving-to-account .app-content {
 .field textarea {
   width: 100%;
   padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
-  color: var(--text);
+  border-radius: 11px;
+  border: 1px solid var(--na-border);
+  background: var(--na-surface-soft);
+  color: var(--na-text);
   font: inherit;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
+  background: var(--na-surface);
+  border-color: var(--na-blue);
+  box-shadow: 0 0 0 3px var(--na-blue-soft);
 }
 
 .segmented {
@@ -594,19 +656,19 @@ html.is-leaving-to-account .app-content {
 
 .seg-btn {
   min-height: 40px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
-  color: var(--text);
+  border-radius: 11px;
+  border: 1px solid var(--na-border);
+  background: var(--na-surface-soft);
+  color: var(--na-text);
   font: inherit;
-  font-weight: 550;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .seg-btn.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-color: rgba(37, 99, 235, 0.38);
+  background: var(--na-blue-soft);
+  color: var(--na-blue);
 }
 
 .cat-suggestions {
@@ -615,10 +677,10 @@ html.is-leaving-to-account .app-content {
   left: 0;
   right: 0;
   z-index: 20;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow);
+  background: var(--na-surface);
+  border: 1px solid var(--na-border);
+  border-radius: 12px;
+  box-shadow: var(--na-shadow);
   display: grid;
   max-height: 160px;
   overflow-y: auto;
@@ -628,12 +690,15 @@ html.is-leaving-to-account .app-content {
   padding: 8px 12px;
   border: none;
   background: transparent;
-  color: var(--text);
+  color: var(--na-text);
   text-align: left;
   cursor: pointer;
 }
 
-.cat-option:hover { background: var(--accent-soft); }
+.cat-option:hover {
+  background: var(--na-blue-soft);
+  color: var(--na-blue);
+}
 
 .modal-actions {
   display: flex;
@@ -645,28 +710,43 @@ html.is-leaving-to-account .app-content {
 .btn {
   min-height: 42px;
   padding: 9px 16px;
-  border-radius: var(--radius-md);
+  border-radius: 11px;
   font: inherit;
-  font-weight: 550;
+  font-weight: 600;
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.18s ease;
+  transition: transform 0.14s ease, opacity 0.18s ease, border-color 0.18s ease;
 }
 
-.btn:hover { transform: translateY(-1px); }
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+
+.btn:focus-visible,
+.period-pill:focus-visible,
+.fab-btn:focus-visible,
+.modal-close:focus-visible,
+.seg-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--na-blue-soft);
+}
 
 .btn-primary {
   border: 1px solid transparent;
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--na-cta-bg);
+  color: var(--na-cta-fg);
 }
+
+.btn-primary:hover:not(:disabled) { opacity: 0.92; }
 
 .btn-secondary {
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
-  color: var(--text);
+  border: 1px solid var(--na-border);
+  background: var(--na-surface);
+  color: var(--na-text);
 }
 
+.btn-secondary:hover:not(:disabled) { background: var(--na-surface-soft); }
+
 .field-error { min-height: 18px; font-size: 0.82rem; color: #c93b4b; }
+
+:root[data-theme="dark"] .field-error { color: #ff7b8a; }
 
 ::view-transition-old(hero-account-card),
 ::view-transition-new(hero-account-card) {

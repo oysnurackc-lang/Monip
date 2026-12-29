@@ -22,6 +22,7 @@ const cardLogoBadge = document.getElementById("cardLogoBadge");
 const cardGender = document.getElementById("cardGender");
 const cardHolder = document.getElementById("cardHolder");
 const cardBirth = document.getElementById("cardBirth");
+const profileEmailText = document.getElementById("profileEmailText");
 
 const firstNameInput = document.getElementById("firstNameInput");
 const lastNameInput = document.getElementById("lastNameInput");
@@ -99,6 +100,9 @@ function renderCard({ animate = false } = {}) {
   cardGender.textContent = profileState.gender ? profileState.gender.toUpperCase() : "--";
   cardHolder.textContent = fullName;
   cardBirth.textContent = profileState.birthDate || "dd/mm/aaaa";
+  if (profileEmailText) {
+    profileEmailText.textContent = profileState.email || "—";
+  }
 
   if (animate) triggerCardPulse();
 }
@@ -175,21 +179,23 @@ function scheduleProfileSave(patch) {
 document.querySelectorAll("[data-toggle-pass]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const input = document.getElementById(btn.dataset.togglePass);
-    input.type = input.type === "password" ? "text" : "password";
+    const nextVisible = input.type === "password";
+    input.type = nextVisible ? "text" : "password";
+    btn.setAttribute("aria-pressed", String(nextVisible));
   });
 });
 
 // Auto-guardado de datos personales
 firstNameInput.addEventListener("input", () => {
-  profileState.firstName = firstNameInput.value.trim();
+  profileState.firstName = firstNameInput.value;
   renderCard();
-  scheduleProfileSave({ firstName: profileState.firstName });
+  scheduleProfileSave({ firstName: firstNameInput.value.trim() });
 });
 
 lastNameInput.addEventListener("input", () => {
-  profileState.lastName = lastNameInput.value.trim();
+  profileState.lastName = lastNameInput.value;
   renderCard();
-  scheduleProfileSave({ lastName: profileState.lastName });
+  scheduleProfileSave({ lastName: lastNameInput.value.trim() });
 });
 
 birthDateInput.addEventListener("input", () => {

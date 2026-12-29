@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cuentas — Perfil</title>
+    <title>Cuentas &amp; Finanzas — Perfil</title>
     <script>
       (() => {
         const key = "finanzas_familia_theme";
@@ -58,6 +58,11 @@
               </div>
             </article>
 
+            <div class="profile-identity-meta">
+              <span>Correo</span>
+              <strong id="profileEmailText">—</strong>
+            </div>
+
             <section class="profile-section profile-password-box">
               <h2 class="section-heading">Cambiar contraseña</h2>
               <p class="section-caption">Actualiza la contraseña de acceso a tu cuenta.</p>
@@ -67,7 +72,7 @@
                   <label for="newPasswordInput">Nueva contraseña</label>
                   <div class="input-wrap">
                     <input id="newPasswordInput" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
-                    <button class="eye-btn" type="button" data-toggle-pass="newPasswordInput" aria-label="Mostrar u ocultar contraseña">
+                    <button class="eye-btn" type="button" data-toggle-pass="newPasswordInput" aria-pressed="false" aria-label="Mostrar u ocultar contraseña">
                       <svg class="icon-line" viewBox="0 0 24 24">
                         <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
                         <circle cx="12" cy="12" r="2.8" />
@@ -80,7 +85,7 @@
                   <label for="confirmPasswordInput">Confirmar nueva contraseña</label>
                   <div class="input-wrap">
                     <input id="confirmPasswordInput" type="password" autocomplete="new-password" placeholder="Repite la contraseña" />
-                    <button class="eye-btn" type="button" data-toggle-pass="confirmPasswordInput" aria-label="Mostrar u ocultar contraseña">
+                    <button class="eye-btn" type="button" data-toggle-pass="confirmPasswordInput" aria-pressed="false" aria-label="Mostrar u ocultar contraseña">
                       <svg class="icon-line" viewBox="0 0 24 24">
                         <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
                         <circle cx="12" cy="12" r="2.8" />
