@@ -124,13 +124,27 @@
           </div>
 
           <div class="field">
-            <label for="movDateInput">Fecha</label>
-            <input id="movDateInput" type="date" />
+            <label for="movDateInput">Fecha (dd/mm/aaaa)</label>
+            <div class="date-field-wrap">
+              <input id="movDateInput" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" />
+              <button
+                id="movDatePickerBtn"
+                class="date-trigger-btn"
+                type="button"
+                data-date-target="movDateInput"
+                aria-label="Abrir calendario"
+              >
+                <svg class="icon-line" viewBox="0 0 24 24">
+                  <rect x="3" y="4" width="18" height="18" rx="3" />
+                  <path d="M16 2v4M8 2v4M3 10h18" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="field">
             <label for="movCategoryInput">Categoría</label>
-            <input id="movCategoryInput" type="text" autocomplete="off" placeholder="Ej. ropa, comida, ocio..." />
+            <input id="movCategoryInput" type="text" autocomplete="off" placeholder="Ej. Comida, Transporte, Ocio..." />
             <div id="catSuggestions" class="cat-suggestions" hidden></div>
           </div>
 
@@ -159,8 +173,15 @@
 
         <div class="form-stack">
           <div class="field">
-            <label for="targetAccountSelect">Cuenta destino</label>
-            <select id="targetAccountSelect"></select>
+            <label for="targetAccountTrigger">Cuenta destino</label>
+            <select id="targetAccountSelect" hidden aria-hidden="true"></select>
+            <div id="targetAccountDropdown" class="custom-select" data-open="false">
+              <button id="targetAccountTrigger" class="custom-select-trigger" type="button" aria-expanded="false">
+                <span class="custom-select-value" id="targetAccountValue">Selecciona cuenta</span>
+                <span aria-hidden="true">▾</span>
+              </button>
+              <div id="targetAccountMenu" class="custom-select-menu" role="listbox" hidden></div>
+            </div>
           </div>
 
           <div class="field">
@@ -169,8 +190,22 @@
           </div>
 
           <div class="field">
-            <label for="trDateInput">Fecha</label>
-            <input id="trDateInput" type="date" />
+            <label for="trDateInput">Fecha (dd/mm/aaaa)</label>
+            <div class="date-field-wrap">
+              <input id="trDateInput" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" />
+              <button
+                id="trDatePickerBtn"
+                class="date-trigger-btn"
+                type="button"
+                data-date-target="trDateInput"
+                aria-label="Abrir calendario"
+              >
+                <svg class="icon-line" viewBox="0 0 24 24">
+                  <rect x="3" y="4" width="18" height="18" rx="3" />
+                  <path d="M16 2v4M8 2v4M3 10h18" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="field">
@@ -185,6 +220,23 @@
           <button id="cancelTrBtn" class="btn btn-secondary" type="button">Cancelar</button>
           <button id="saveTrBtn" class="btn btn-primary" type="button">Confirmar transferencia</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Calendario visual flotante -->
+    <div id="calendarPopover" class="calendar-popover" role="dialog" aria-label="Seleccionar fecha" hidden>
+      <div class="cal-head">
+        <button id="calPrevBtn" class="cal-nav-btn" type="button" aria-label="Mes anterior">‹</button>
+        <span id="calMonthLabel" class="cal-title"></span>
+        <button id="calNextBtn" class="cal-nav-btn" type="button" aria-label="Mes siguiente">›</button>
+      </div>
+      <div class="cal-weekdays">
+        <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+      </div>
+      <div id="calDays" class="cal-days"></div>
+      <div class="cal-foot">
+        <button id="calTodayBtn" class="period-pill" type="button">Hoy</button>
+        <button id="calCloseBtn" class="period-pill" type="button">Cerrar</button>
       </div>
     </div>
 

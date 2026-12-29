@@ -15,6 +15,25 @@ mountAppShell("dashboard");
 const BANK_LOGO_BASE_URL =
   "https://raw.githubusercontent.com/oysnurackc-lang/bancos/refs/heads/main/";
 const TRANSITION_STORAGE_KEY = "finanzas_card_transition";
+const DEFAULT_CATEGORIES = [
+  "Comida",
+  "Supermercado",
+  "Transporte",
+  "Vivienda",
+  "Ocio",
+  "Salud",
+  "Ropa",
+  "Suscripciones",
+  "Viajes",
+  "Mascotas",
+];
+const RESERVED_CATEGORIES = new Set([
+  "ingreso",
+  "ingresos",
+  "transferencia",
+  "transferencias",
+  "sin categoría",
+]);
 
 const params = new URLSearchParams(window.location.search);
 let currentAccountId = params.get("id") || "";
@@ -51,10 +70,22 @@ const closeTrModalBtn = document.getElementById("closeTrModalBtn");
 const cancelTrBtn = document.getElementById("cancelTrBtn");
 const saveTrBtn = document.getElementById("saveTrBtn");
 const targetAccountSelect = document.getElementById("targetAccountSelect");
+const targetAccountDropdown = document.getElementById("targetAccountDropdown");
+const targetAccountTrigger = document.getElementById("targetAccountTrigger");
+const targetAccountValue = document.getElementById("targetAccountValue");
+const targetAccountMenu = document.getElementById("targetAccountMenu");
 const trAmountInput = document.getElementById("trAmountInput");
 const trDateInput = document.getElementById("trDateInput");
 const trNoteInput = document.getElementById("trNoteInput");
 const trError = document.getElementById("trError");
+
+const calendarPopover = document.getElementById("calendarPopover");
+const calPrevBtn = document.getElementById("calPrevBtn");
+const calNextBtn = document.getElementById("calNextBtn");
+const calMonthLabel = document.getElementById("calMonthLabel");
+const calDays = document.getElementById("calDays");
+const calTodayBtn = document.getElementById("calTodayBtn");
+const calCloseBtn = document.getElementById("calCloseBtn");
 
 const CATEGORY_PERIOD_LABELS = {
   "1m": "último mes",
@@ -71,6 +102,36 @@ let categoriesCatalog = [];
 let movType = "expense";
 let categoryPeriod = "1m";
 
+let activeDateInput = null;
+let calCursor = new Date();
+
+function normalizeCategoryName(raw) {
+  const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
+  if (!cleaned) return "";
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+function isValidCategoryName(raw) {
+  const cleaned = normalizeCategoryName(raw);
+  if (!cleaned) return false;
+  if (cleaned.length > 32) return false;
+  if (/[.!?;:]/.test(cleaned)) return false;
+  if (/^(nota|concepto|detalle|ref|id)\b/i.test(cleaned)) return false;
+  if (RESERVED_CATEGORIES.has(cleaned.toLowerCase())) return false;
+  return true;
+}
+
+function sanitizeCategoriesList(list) {
+  const byKey = new Map();
+  for (const item of list || []) {
+    if (!isValidCategoryName(item)) continue;
+    const normalized = normalizeCategoryName(item);
+    const key = normalized.toLowerCase();
+    if (!byKey.has(key)) byKey.set(key, normalized);
+  }
+  return [...byKey.values()];
+}
+
 function formatCurrency(val) {
   return new Intl.NumberFormat("es-ES", {
     style: "currency",
@@ -78,8 +139,45 @@ function formatCurrency(val) {
   }).format(Number(val) || 0);
 }
 
-function todayInputValue() {
-  return new Date().toISOString().slice(0, 10);
+function formatDateDdMmYyyy(date) {
+  const d = String(date.getDate()).padStart(2, "0");
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const y = date.getFullYear();
+  return `${d}/${m}/${y}`;
+}
+
+function todayDdMmYyyy() {
+  return formatDateDdMmYyyy(new Date());
+}
+
+function maskDateInput(value) {
+  const digits = String(value || "").replace(/\D/g, "").slice(0, 8);
+  if (digits.length > 4) return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+  if (digits.length > 2) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return digits;
+}
+
+function parseDdMmYyyy(value) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(value || "").trim());
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (month < 1 || month > 12 || year < 1900 || year > 2100) return null;
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return null;
+  }
+  return date;
+}
+
+function toIsoDateFromDdMmYyyy(value) {
+  const date = parseDdMmYyyy(value);
+  if (!date) return "";
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 function sanitizeFirebaseKey(label) {
@@ -131,9 +229,13 @@ function computeCategoriesForPeriod(accountId, period) {
     if (cutoff && d < cutoff) continue;
 
     const isTransfer = m.type === "transfer_in" || m.type === "transfer_out";
-    const category = isTransfer ? "Transferencia" : (m.category || "Sin categoría").trim();
+    const rawCat = isTransfer ? "Transferencia" : (m.category || "Sin categoría");
+    const category = isTransfer
+      ? "Transferencia"
+      : (isValidCategoryName(rawCat) ? normalizeCategoryName(rawCat) : "Sin categoría");
+    const key = category.toLowerCase();
     const amt = Number(m.amount) || 0;
-    const entry = map.get(category) || {
+    const entry = map.get(key) || {
       category,
       income: 0,
       expense: 0,
@@ -152,7 +254,7 @@ function computeCategoriesForPeriod(accountId, period) {
       entry.expense += amt;
     }
 
-    map.set(category, entry);
+    map.set(key, entry);
   }
 
   return [...map.values()].sort((a, b) => b.expense + b.income - (a.expense + a.income));
@@ -194,7 +296,7 @@ function hydrateCardFromTransitionSnapshot() {
     if (currentAccountId && snap.id && snap.id !== currentAccountId) return;
 
     heroCard?.style.setProperty("--card-bg", snap.bg);
-    heroCard?.style.setProperty("--card-accent", snap.accent || "#a8e6cf");
+    heroCard?.style.setProperty("--card-accent", snap.accent || "#93c5fd");
     heroCard?.classList.toggle("is-dark-ink", snap.contrast === "dark");
     renderBankLogo(heroBankLogoBox, snap.banco || "", snap.bancoLogo || "");
     if (heroAccountName && snap.nombreCuenta) {
@@ -318,6 +420,172 @@ function renderAccountDetail() {
   renderCategoriesOnly();
 }
 
+/* --- Desplegable personalizado de cuenta destino --- */
+function setTargetDropdownOpen(open) {
+  if (!targetAccountDropdown || !targetAccountMenu || !targetAccountTrigger) return;
+  targetAccountDropdown.dataset.open = String(open);
+  targetAccountTrigger.setAttribute("aria-expanded", String(open));
+  targetAccountMenu.hidden = !open;
+}
+
+function populateTargetAccounts(targets) {
+  targetAccountSelect.innerHTML = targets
+    .map(([id, acc]) => `<option value="${id}">${acc.personalizacion?.nombreCuenta || id}</option>`)
+    .join("");
+
+  const selectAccount = (id) => {
+    const match = targets.find(([accId]) => accId === id) || targets[0];
+    if (!match) return;
+    const [accId, acc] = match;
+    const p = acc.personalizacion || {};
+    const color = getCardColor(p.colorId);
+
+    targetAccountSelect.value = accId;
+    targetAccountValue.innerHTML = `
+      <span class="mini-swatch" style="background:${color.bg};height:18px;width:10px;"></span>
+      <span>${p.nombreCuenta || accId}</span>
+    `;
+    targetAccountMenu.querySelectorAll(".custom-select-option").forEach((opt) => {
+      opt.classList.toggle("is-selected", opt.dataset.id === accId);
+    });
+  };
+
+  targetAccountMenu.innerHTML = targets
+    .map(([id, acc]) => {
+      const p = acc.personalizacion || {};
+      const color = getCardColor(p.colorId);
+      const tl = computeAccountTimeline({ id, ...acc }, movementsMap, 1);
+      return `
+        <button type="button" class="custom-select-option" data-id="${id}" role="option">
+          <span class="custom-select-value">
+            <span class="mini-swatch" style="background:${color.bg};height:18px;width:10px;"></span>
+            <span>${p.nombreCuenta || id}</span>
+          </span>
+          <span class="mini-balance">${formatCurrency(tl.currentBalance)}</span>
+        </button>
+      `;
+    })
+    .join("");
+
+  targetAccountMenu.querySelectorAll(".custom-select-option").forEach((opt) => {
+    opt.addEventListener("click", () => {
+      selectAccount(opt.dataset.id);
+      setTargetDropdownOpen(false);
+    });
+  });
+
+  if (targets.length) selectAccount(targets[0][0]);
+}
+
+targetAccountTrigger?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const isOpen = targetAccountDropdown?.dataset.open === "true";
+  setTargetDropdownOpen(!isOpen);
+});
+
+/* --- Máscara automática dd/mm/aaaa + calendario visual --- */
+[movDateInput, trDateInput].forEach((input) => {
+  input?.addEventListener("input", () => {
+    input.value = maskDateInput(input.value);
+  });
+});
+
+function renderCalendar() {
+  if (!calendarPopover || !calDays || !calMonthLabel) return;
+  const year = calCursor.getFullYear();
+  const month = calCursor.getMonth();
+  calMonthLabel.textContent = new Intl.DateTimeFormat("es-ES", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date(year, month, 1));
+
+  const firstDay = new Date(year, month, 1);
+  const startOffset = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const prevMonthDays = new Date(year, month, 0).getDate();
+
+  const selectedFormatted = activeDateInput?.value || "";
+  const todayFormatted = todayDdMmYyyy();
+  const cells = [];
+
+  for (let i = startOffset - 1; i >= 0; i--) {
+    const day = prevMonthDays - i;
+    const d = new Date(year, month - 1, day);
+    const label = formatDateDdMmYyyy(d);
+    cells.push(`<button type="button" class="cal-day is-muted" data-date="${label}">${day}</button>`);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, month, day);
+    const label = formatDateDdMmYyyy(d);
+    const classes = ["cal-day"];
+    if (label === todayFormatted) classes.push("is-today");
+    if (label === selectedFormatted) classes.push("is-selected");
+    cells.push(`<button type="button" class="${classes.join(" ")}" data-date="${label}">${day}</button>`);
+  }
+
+  const remaining = (7 - (cells.length % 7)) % 7;
+  for (let day = 1; day <= remaining; day++) {
+    const d = new Date(year, month + 1, day);
+    const label = formatDateDdMmYyyy(d);
+    cells.push(`<button type="button" class="cal-day is-muted" data-date="${label}">${day}</button>`);
+  }
+
+  calDays.innerHTML = cells.join("");
+  calDays.querySelectorAll(".cal-day").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (activeDateInput) {
+        activeDateInput.value = btn.dataset.date;
+      }
+      calendarPopover.hidden = true;
+    });
+  });
+}
+
+function openCalendarFor(input, triggerEl) {
+  if (!input || !triggerEl || !calendarPopover) return;
+  activeDateInput = input;
+  calCursor = parseDdMmYyyy(input.value) || new Date();
+  renderCalendar();
+
+  const rect = triggerEl.getBoundingClientRect();
+  const popWidth = 296;
+  const left = Math.max(12, Math.min(window.innerWidth - popWidth - 12, rect.right - popWidth));
+  const top = Math.min(window.innerHeight - 330, rect.bottom + 8);
+  calendarPopover.style.left = `${left}px`;
+  calendarPopover.style.top = `${Math.max(12, top)}px`;
+  calendarPopover.hidden = false;
+}
+
+document.querySelectorAll("[data-date-target]").forEach((btn) => {
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const input = document.getElementById(btn.dataset.dateTarget);
+    openCalendarFor(input, btn);
+  });
+});
+
+calPrevBtn?.addEventListener("click", () => {
+  calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() - 1, 1);
+  renderCalendar();
+});
+calNextBtn?.addEventListener("click", () => {
+  calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + 1, 1);
+  renderCalendar();
+});
+calTodayBtn?.addEventListener("click", () => {
+  if (activeDateInput) activeDateInput.value = todayDdMmYyyy();
+  calendarPopover.hidden = true;
+});
+calCloseBtn?.addEventListener("click", () => {
+  calendarPopover.hidden = true;
+});
+
+/* --- Categorías --- */
+function getMergedCategories() {
+  return sanitizeCategoriesList([...categoriesCatalog, ...DEFAULT_CATEGORIES]);
+}
+
 document.querySelectorAll("[data-cat-period]").forEach((btn) => {
   btn.addEventListener("click", () => {
     categoryPeriod = btn.dataset.catPeriod;
@@ -338,7 +606,8 @@ async function refreshAll() {
 
   accountsMap = accSnap.exists() ? accSnap.val() : {};
   movementsMap = movSnap.exists() ? movSnap.val() : {};
-  categoriesCatalog = catSnap.exists() ? Object.values(catSnap.val()) : [];
+  const rawCats = catSnap.exists() ? Object.values(catSnap.val()) : [];
+  categoriesCatalog = sanitizeCategoriesList(rawCats);
 
   if (!currentAccountId || !accountsMap[currentAccountId]) {
     currentAccountId = Object.keys(accountsMap)[0] || "";
@@ -365,7 +634,7 @@ function syncMovTypeUI() {
 openMovementBtn?.addEventListener("click", () => {
   movType = "expense";
   movAmountInput.value = "";
-  movDateInput.value = todayInputValue();
+  movDateInput.value = todayDdMmYyyy();
   movCategoryInput.value = "";
   movNoteInput.value = "";
   movError.textContent = "";
@@ -383,13 +652,14 @@ document.querySelectorAll("[data-mov-type]").forEach((btn) => {
 movCategoryInput?.addEventListener("input", () => {
   if (movType === "income") return;
   const q = movCategoryInput.value.trim().toLowerCase();
-  const matches = categoriesCatalog.filter((c) => c.toLowerCase().includes(q));
+  const matches = getMergedCategories().filter((c) => c.toLowerCase().includes(q));
   if (!matches.length) {
     catSuggestions.hidden = true;
     return;
   }
   catSuggestions.hidden = false;
   catSuggestions.innerHTML = matches
+    .slice(0, 6)
     .map((c) => `<button type="button" class="cat-option">${c}</button>`)
     .join("");
   catSuggestions.querySelectorAll(".cat-option").forEach((b) => {
@@ -403,19 +673,20 @@ movCategoryInput?.addEventListener("input", () => {
 saveMovBtn?.addEventListener("click", async () => {
   movError.textContent = "";
   const amount = Number(movAmountInput.value);
-  const date = movDateInput.value;
-  const category = movType === "income" ? "Ingreso" : movCategoryInput.value.trim();
+  const dateRaw = movDateInput.value.trim();
+  const isoDate = toIsoDateFromDdMmYyyy(dateRaw);
+  const category = movType === "income" ? "Ingreso" : normalizeCategoryName(movCategoryInput.value);
 
   if (!(amount > 0)) {
     movError.textContent = "Introduce una cantidad mayor que 0.";
     return;
   }
-  if (!date) {
-    movError.textContent = "Selecciona una fecha.";
+  if (!isoDate) {
+    movError.textContent = "Selecciona o escribe una fecha válida (dd/mm/aaaa).";
     return;
   }
-  if (!category) {
-    movError.textContent = "Indica o crea una categoría.";
+  if (movType === "expense" && !isValidCategoryName(category)) {
+    movError.textContent = "Indica una categoría corta y sin formato de nota.";
     return;
   }
 
@@ -426,26 +697,26 @@ saveMovBtn?.addEventListener("click", async () => {
     amount,
     category,
     note: movNoteInput.value.trim(),
-    date: `${date}T12:00:00.000Z`,
+    date: `${isoDate}T12:00:00.000Z`,
   });
 
   const safeKey = sanitizeFirebaseKey(category);
-  if (movType === "expense" && safeKey && !categoriesCatalog.includes(category)) {
+  if (movType === "expense" && safeKey && !categoriesCatalog.some((c) => c.toLowerCase() === category.toLowerCase())) {
     await set(ref(db, `users/${currentUser.uid}/categories/${safeKey}`), category);
   }
 
   movementModal.hidden = true;
+  calendarPopover.hidden = true;
   await refreshAll();
 });
 
 openTransferBtn?.addEventListener("click", () => {
   const targets = Object.entries(accountsMap).filter(([id]) => id !== currentAccountId);
   if (!targets.length) return;
-  targetAccountSelect.innerHTML = targets
-    .map(([id, acc]) => `<option value="${id}">${acc.personalizacion?.nombreCuenta || id}</option>`)
-    .join("");
+  populateTargetAccounts(targets);
+  setTargetDropdownOpen(false);
   trAmountInput.value = "";
-  trDateInput.value = todayInputValue();
+  trDateInput.value = todayDdMmYyyy();
   trNoteInput.value = "";
   trError.textContent = "";
   transferModal.hidden = false;
@@ -455,7 +726,8 @@ saveTrBtn?.addEventListener("click", async () => {
   trError.textContent = "";
   const targetId = targetAccountSelect.value;
   const amount = Number(trAmountInput.value);
-  const date = trDateInput.value;
+  const dateRaw = trDateInput.value.trim();
+  const isoDate = toIsoDateFromDdMmYyyy(dateRaw) || toIsoDateFromDdMmYyyy(todayDdMmYyyy());
   const note = trNoteInput.value.trim();
 
   if (!targetId || targetId === currentAccountId) {
@@ -466,8 +738,12 @@ saveTrBtn?.addEventListener("click", async () => {
     trError.textContent = "Introduce una cantidad mayor que 0.";
     return;
   }
+  if (dateRaw && !toIsoDateFromDdMmYyyy(dateRaw)) {
+    trError.textContent = "Fecha no válida (usa dd/mm/aaaa).";
+    return;
+  }
 
-  const isoDate = `${date || todayInputValue()}T12:00:00.000Z`;
+  const fullIsoDate = `${isoDate}T12:00:00.000Z`;
   const transferGroupId = push(ref(db, `users/${currentUser.uid}/movements`)).key;
 
   const outRef = push(ref(db, `users/${currentUser.uid}/movements`));
@@ -482,7 +758,7 @@ saveTrBtn?.addEventListener("click", async () => {
       amount,
       category: "Transferencia",
       note,
-      date: isoDate,
+      date: fullIsoDate,
     }),
     set(inRef, {
       accountId: targetId,
@@ -492,31 +768,60 @@ saveTrBtn?.addEventListener("click", async () => {
       amount,
       category: "Transferencia",
       note,
-      date: isoDate,
+      date: fullIsoDate,
     }),
   ]);
 
   transferModal.hidden = true;
+  calendarPopover.hidden = true;
   await refreshAll();
 });
 
 [closeMovModalBtn, cancelMovBtn].forEach((b) =>
-  b?.addEventListener("click", () => (movementModal.hidden = true))
+  b?.addEventListener("click", () => {
+    movementModal.hidden = true;
+    calendarPopover.hidden = true;
+  })
 );
 [closeTrModalBtn, cancelTrBtn].forEach((b) =>
-  b?.addEventListener("click", () => (transferModal.hidden = true))
+  b?.addEventListener("click", () => {
+    transferModal.hidden = true;
+    calendarPopover.hidden = true;
+    setTargetDropdownOpen(false);
+  })
 );
 
 movementModal?.addEventListener("click", (e) => {
-  if (e.target === movementModal) movementModal.hidden = true;
+  if (e.target === movementModal) {
+    movementModal.hidden = true;
+    calendarPopover.hidden = true;
+  }
 });
 transferModal?.addEventListener("click", (e) => {
-  if (e.target === transferModal) transferModal.hidden = true;
+  if (e.target === transferModal) {
+    transferModal.hidden = true;
+    calendarPopover.hidden = true;
+    setTargetDropdownOpen(false);
+  }
+});
+
+document.addEventListener("click", (e) => {
+  if (!targetAccountDropdown?.contains(e.target)) {
+    setTargetDropdownOpen(false);
+  }
+  if (!calendarPopover?.hidden && !calendarPopover?.contains(e.target) && !e.target.closest("[data-date-target]")) {
+    calendarPopover.hidden = true;
+  }
+  if (!catSuggestions?.hidden && !e.target.closest(".field")) {
+    catSuggestions.hidden = true;
+  }
 });
 
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if (!transferModal?.hidden) transferModal.hidden = true;
+  if (!calendarPopover?.hidden) calendarPopover.hidden = true;
+  else if (targetAccountDropdown?.dataset.open === "true") setTargetDropdownOpen(false);
+  else if (!transferModal?.hidden) transferModal.hidden = true;
   else if (!movementModal?.hidden) movementModal.hidden = true;
 });
 
